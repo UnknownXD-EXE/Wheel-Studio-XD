@@ -1,0 +1,19 @@
+{
+  "schema":2,
+  "profile":"GT",
+  "steering":{"mode":"stick","angle":540,"counts_per_turn":80,"offset":8000,"curve":1.2},
+  "handbrake":{"mode":"analog","axis":"RY"},
+  "pedals":[{"mode":"analog","axis":"RT"},{"mode":"analog","axis":"LT"},{"mode":"analog","axis":"LY"}],
+  "buttons":{
+    "D5":{"type":"pad","pad":"A"},
+    "D6":{"type":"pad","pad":"B"},
+    "D7":{"type":"layer"},
+    "D8":{"type":"turbo","key":"h","hz":6},
+    "D9":{"type":"long","key":"l","second":"k"},
+    "D10":{"type":"double","key":"b","second":"n"},
+    "D11":{"type":"combo","combo":"ctrlleft+shiftleft+x"},
+    "D12":{"type":"macro","macro":[["q",50,150],["e",45,0]]}
+  },
+  "alternate":{"D5":{"type":"system","action":"next_mode"},"D6":{"type":"system","action":"prev_mode"}},
+  "theme":{"preset":"neon","accent":"#b4ff57","background":"particles","skins":{"D5":{"color":"#41e89a","label":"Up"},"D6":{"color":"#f57373","label":"Down"}}}
+}

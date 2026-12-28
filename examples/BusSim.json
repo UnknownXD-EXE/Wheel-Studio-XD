@@ -1,0 +1,8 @@
+{
+  "profile":"BusSim",
+  "match_exe":"BusSimulator.exe",
+  "steering":{"mode":"keys_pwm","left_key":"a","right_key":"d","center_deadzone_counts":3,"full_lock_counts":120,"pwm_period_ms":60,"curve":1.4},
+  "handbrake":{"input":"A0","mode":"click","key":"space","engage_pct":90,"release_pct":80,"tap_ms":30,"tap_on_release":false},
+  "buttons":{"D7":{"type":"hold","key":"h"},"D12":{"type":"hold","key":"shiftleft"}},
+  "system":{"recenter":{"hotkey":"f9","pin":"SW"}}
+}

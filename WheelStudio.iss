@@ -1,0 +1,22 @@
+[Setup]
+AppId={{E6199BBC-965D-4B23-9135-9161A7F8AAC2}
+AppName=Wheel Studio
+AppVersion=2.0.0
+DefaultDirName={localappdata}\Programs\Wheel Studio
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+OutputDir=dist
+OutputBaseFilename=WheelStudioSetup
+Compression=lzma2
+SolidCompression=yes
+UninstallDisplayIcon={app}\WheelStudio.exe
+WizardStyle=modern
+
+[Files]
+Source: "dist\WheelStudio.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "README.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "firmware\WheelStudio\WheelStudio.ino"; DestDir: "{app}\firmware\WheelStudio"; Flags: ignoreversion
+Source: "examples\*.json"; DestDir: "{app}\examples"; Flags: ignoreversion
+
+[Icons]
+Name: "{autoprograms}\Wheel Studio"; Filename: "{app}\WheelStudio.exe"

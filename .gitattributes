@@ -1,0 +1,7 @@
+* text=auto
+*.cmd text eol=crlf
+*.py text eol=lf
+*.qml text eol=lf
+*.ino text eol=lf
+*.png binary
+*.ico binary

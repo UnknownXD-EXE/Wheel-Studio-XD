@@ -1,0 +1,172 @@
+"""Offscreen, real Qt hit tests. No windows, shortcuts, USB devices or user profiles used."""
+import os
+import sys
+import traceback
+from pathlib import Path
+os.environ["QT_QPA_PLATFORM"]="offscreen"
+os.environ["QT_QUICK_BACKEND"]="software"
+os.environ["QT_FORCE_STDERR_LOGGING"]="1"
+if os.name=="nt":
+    os.environ.setdefault("QT_QPA_FONTDIR",os.path.join(os.environ["WINDIR"],"Fonts"))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from main import main
+from PySide6.QtCore import QTimer,Qt,QPointF
+from PySide6.QtTest import QTest
+
+def suite(app,win,bridge,session,service,engine):
+    def walk(obj):
+        yield obj
+        for c in obj.childItems(): yield from walk(c)
+    def item(name):
+        candidates=[o for o in walk(win.contentItem()) if o.objectName()==name and o.isVisible()]
+        assert candidates, "No visible "+name
+        return candidates[0]
+    def at(name,x=.5):
+        o=item(name)
+        pos=o.mapToScene(QPointF(o.width()*x,o.height()/2)).toPoint()
+        assert 0<=pos.x()<win.width() and 0<=pos.y()<win.height(), (name,pos)
+        return pos
+    def click(name,x=.5):
+        QTest.mouseClick(win,Qt.LeftButton,Qt.NoModifier,at(name,x))
+    def select(name,i):
+        click(name)
+        yield 130
+        click(name+"_choice"+str(i))
+        yield 170
+    def steps():
+        win.resize(1240,850)
+        yield 550
+        assert bridge.latest["online"] and not bridge.latest["live"]
+        print("Dashboard, demo and hold",flush=True)
+        click("demo")
+        yield 340
+        assert abs(bridge.latest["angle"])>15
+        click("demo")
+        yield 160
+        QTest.mousePress(win,Qt.LeftButton,Qt.NoModifier,at("padD7"))
+        yield 130
+        assert "h" in bridge.latest["down"]
+        QTest.mouseRelease(win,Qt.LeftButton,Qt.NoModifier,at("padD7"))
+        yield 120
+        assert not bridge.latest["down"]
+        click("pause")
+        yield 180
+        assert bridge.latest["paused"]
+        click("pause")
+        yield 120
+        print("Pin choice, macro and step editor",flush=True)
+        click("page1")
+        yield 200
+        click("pinD5")
+        yield 120
+        yield from select("actionPick",7)
+        assert session.profile["buttons"]["D5"]["type"]=="macro"
+        click("addStep")
+        yield 120
+        assert len(session.profile["buttons"]["D5"]["macro"])==3
+        print("Steering mode, live test and calibration",flush=True)
+        click("page2")
+        yield 200
+        click("offsetUp")
+        yield 180
+        assert session.profile["steering"]["offset"]==8250
+        for i,mode in enumerate(("mouse","stick","keys_hold","keys_tap","keys_pwm","zones","rate","cursor")):
+            yield from select("steeringMode",i)
+            assert session.profile["steering"]["mode"]==mode
+        yield from select("steeringMode",2)
+        assert session.profile["steering"]["mode"]=="keys_hold"
+        click("turnTest",.87)
+        yield 200
+        assert "d" in bridge.latest["down"],bridge.latest["down"]
+        click("calibrateSteering")
+        yield 200
+        for x in (.02,.98,.5):
+            click("wizardSlider",x)
+            yield 180
+            click("record")
+            yield 170
+        assert session.profile["steering"]["counts_per_turn"]>100,session.profile["steering"]
+        print("Pedal assignment and calibration",flush=True)
+        click("page3")
+        yield 160
+        click("pedal1")
+        yield 120
+        yield from select("leverMode",2)
+        assert session.profile["pedals"][0]["mode"]=="hold"
+        click("calibratePedal")
+        yield 170
+        for x in (.1,.9):
+            click("wizardSlider",x)
+            yield 180
+            click("record")
+            yield 160
+        assert session.profile["pedals"][0]["minimum"]>0
+        print("Profile duplicate, persistence and restore",flush=True)
+        click("page4")
+        yield 200
+        click("cloneName")
+        QTest.keyClick(win,Qt.Key_G)
+        QTest.keyClick(win,Qt.Key_T)
+        click("duplicate")
+        yield 200
+        assert session.profile["profile"]=="gt",session.profile["profile"]
+        click("save")
+        yield 200
+        assert not session.dirty and session.path.exists()
+        yield from select("profileSelect",0)
+        assert session.profile["profile"]=="Road"
+        print("Appearance, simulated dropout and settings",flush=True)
+        click("page5")
+        yield 150
+        click("theme1")
+        yield 150
+        assert session.profile["theme"]["preset"]=="neon"
+        yield from select("wallpaper",2)
+        assert session.profile["theme"]["background"]=="particles"
+        yield from select("wallpaper",1)
+        assert session.profile["theme"]["background"]=="gradient"
+        yield from select("wallpaper",0)
+        assert session.profile["theme"]["background"]=="solid"
+        click("page6")
+        yield 180
+        click("drop")
+        yield 1250
+        assert not bridge.latest["online"]
+        click("drop")
+        yield 350
+        assert bridge.latest["online"]
+        click("page7")
+        yield 130
+        click("tab1")
+        yield 160
+        click("run_pause")
+        yield 150
+        assert bridge.latest["paused"]
+        click("run_pause")
+        yield 150
+        assert not bridge.latest["paused"]
+        click("tab2")
+        yield 100
+        click("page8")
+        yield 200
+        for i in range(4):
+            click("guideNext")
+            yield 160
+            assert win.property("guideStep")==i+1
+        assert not bridge.latest["live"]
+        print("All GUI checks passed",flush=True)
+    gen=steps()
+    def advance():
+        try: QTimer.singleShot(next(gen),advance)
+        except StopIteration: app.exit(0)
+        except Exception:
+            traceback.print_exc()
+            if os.getenv("WHEEL_TEST_SHOT"): win.grabWindow().save(os.environ["WHEEL_TEST_SHOT"])
+            app.exit(1)
+    QTimer.singleShot(20,advance)
+    QTimer.singleShot(45000,lambda:app.exit(9))
+
+if __name__=="__main__":
+    import multiprocessing
+    multiprocessing.freeze_support()
+    sys.exit(main(suite))
