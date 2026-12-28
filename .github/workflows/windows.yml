@@ -46,7 +46,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: WheelStudio-Windows-x64
@@ -66,13 +66,3 @@ jobs:
           gh release create "v$version" --target "$GITHUB_SHA" --title "Wheel Studio $version" \
             --notes-file docs/release.md --latest \
             dist/WheelStudio.exe dist/WheelStudioSetup.exe dist/WheelStudio-Firmware.zip dist/SHA256SUMS.txt
-      - name: Retire the merged 2.1 development branch
-        if: github.event.head_commit.message == 'Release v2.1.0'
-        run: |
-          set -euo pipefail
-          ref=refs/heads/feature/wheel-studio-2
-          merged=30e8d0362ea8dba82a9771b04bd9daa3395e04cb
-          git merge-base --is-ancestor "$merged" "$GITHUB_SHA"
-          if [[ "$(git ls-remote origin "$ref" | cut -f1)" == "$merged" ]]; then
-            git push --force-with-lease="$ref:$merged" origin ":$ref"
-          fi

@@ -1,0 +1,18 @@
+name: Feature request
+description: Suggest a new control, hardware option or workflow.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: What are you trying to do?
+      description: Describe your rig, the game and the limitation you encountered.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: How should it work?
+      description: A sample input and the output you would expect are especially helpful.
+    validations:
+      required: true

@@ -214,6 +214,13 @@ Run `.\build.cmd` to install dependencies, run tests, freeze with WheelStudio.sp
 
 Run `python -m unittest discover -v`, `python tests/gui_check.py` and `python main.py --smoke` from the virtual environment. The Qt suite uses a temporary profile and offscreen input. To review all nine pages, run `python tests/render.py 1380x900 960x600` and inspect `build/screens`. Windows CI builds a standalone executable and verifies simulator startup. Use the hardware checklist above for physical wiring, output drivers, focus behavior and game integration.
 
+### Publishing a Windows release
+
+1. Update the three-part version in `WheelStudio.iss` and write the release notes in `docs/release.md`. Check that any version-specific guide links match the new tag.
+2. Use an unused version and make the tip commit on `main` with the exact subject `Release vX.Y.Z`, substituting the version from the installer. Push that commit to GitHub.
+3. The release job checks for successful Windows and AVR builds, packages the firmware and publishes both Windows executables plus checksums. Ordinary pushes and pull requests only run verification.
+4. Verify both download buttons on the repository home page. Compare the downloads with the release checksums before distribution. Running the portable build with `--smoke` exercises all pages in preview.
+
 ## Contributing
 
 Run the unit tests and the offscreen GUI checks before opening a pull request. For input changes, describe the expected behavior on pause, focus loss and disconnect. Remove personal paths, profiles and unrelated window titles from diagnostic reports.

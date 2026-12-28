@@ -74,4 +74,4 @@ Run `.\build.cmd` to test and package the app. The [developer guide](docs/guide.
 
 </details>
 
-[Full guide](docs/guide.md) · [Report a bug](https://github.com/UnknownXD-EXE/HomeMade-Sim-Racing-Control-App/issues/new) · [MIT license](LICENSE)
+[Full guide](docs/guide.md) · [Report a bug or request a feature](https://github.com/UnknownXD-EXE/HomeMade-Sim-Racing-Control-App/issues/new/choose) · [MIT license](LICENSE)

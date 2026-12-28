@@ -1,0 +1,40 @@
+name: Bug report
+description: Report a problem with the app, firmware or game controls.
+title: "[Bug] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Wheel Studio version and Windows version
+      placeholder: "2.1.0 portable, Windows 11 x64"
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Input source
+      options:
+        - Simulator or Practice
+        - Arduino Uno or Nano
+        - XInput controller
+        - Other hardware
+        - App startup or installation
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How can we reproduce it?
+      description: Include the preset, steering mode, target game and output method if relevant. If possible, try the same action in preview.
+      placeholder: |
+        1. Select the Classic preset.
+        2. Open Steering and ...
+        Expected ...
+        Observed ...
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostic
+    attributes:
+      label: Optional diagnostic details
+      description: Include any error text, board model or relevant Diagnostics readings. Remove usernames, file paths and unrelated window titles before posting.
