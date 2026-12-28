@@ -148,6 +148,10 @@ Item {
             case "down":
                 path([6, 9, 12, 15, 18, 9]);
                 break;
+            case "back":
+                path([20, 12, 4, 12]);
+                path([11, 5, 4, 12, 11, 19]);
+                break;
             case "next":
                 path([9, 6, 15, 12, 9, 18]);
                 break;

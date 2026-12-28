@@ -5,21 +5,89 @@ import QtQuick.Layouts
 ColumnLayout {
     id: pedals
     property int slot: win.pedalSlot
+    onSlotChanged: if (assignment) {
+        assignment.scrollHome();
+        travel.scrollHome();
+    }
     property string path: slot ? "pedals." + (slot - 1) + "." : "handbrake."
     property var cfg: slot ? win.p.pedals[slot - 1] : win.p.handbrake
     property bool digital: ["click", "hold", "pad"].includes(cfg.mode)
     property bool continuous: ["combined", "analog", "pwm"].includes(cfg.mode)
     spacing: win.gap
-    Row {
-        spacing: 7
+    RowLayout {
+        spacing: win.gap
+        Layout.fillWidth: true
         Repeater {
-            model: win.pedalNames
-            Act {
-                objectName: "pedal" + index
-                text: modelData
-                primary: index === pedals.slot
-                hint: "View and change the " + modelData.toLowerCase() + " input."
-                onClicked: win.pedalSlot = index
+            model: [1, 2, 3, 0]
+            AbstractButton {
+                id: pedal
+                property bool active: pedals.slot === modelData
+                property color tone: win.tones[modelData]
+                property real level: (win.f.levels || [])[modelData] || 0
+                property var binding: modelData ? win.p.pedals[modelData - 1] : win.p.handbrake
+                text: win.pedalNames[modelData]
+                hoverEnabled: true
+                Layout.preferredHeight: win.compact ? 62 : 79
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.minimumWidth: 140
+                padding: 0
+                objectName: "pedal" + modelData
+                onClicked: win.pedalSlot = modelData
+                background: Rectangle {
+                    color: pedal.active ? Qt.alpha(pedal.tone, .13) : pedal.hovered ? win.raised : win.card
+                    radius: 14
+                    border.color: pedal.active || pedal.visualFocus ? pedal.tone : win.line
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: win.motion(145)
+                        }
+                    }
+                }
+                contentItem: Item {
+                    RowLayout {
+                        x: 15
+                        y: win.compact ? 8 : 13
+                        width: parent.width - 30
+                        Txt {
+                            text: pedal.text
+                            font.pixelSize: win.compact ? 14 : 16
+                            font.weight: Font.DemiBold
+                            Layout.fillWidth: true
+                        }
+                        Txt {
+                            text: Math.round(pedal.level * 100) + "%"
+                            color: pedal.tone
+                            font.weight: Font.DemiBold
+                        }
+                    }
+                    Txt {
+                        x: 15
+                        y: win.compact ? 28 : 37
+                        color: win.muted
+                        font.pixelSize: 12
+                        text: pedal.binding.input + "   ·   " + (pedal.binding.mode === "off" ? "Monitor" : win.friendly(pedal.binding.mode))
+                    }
+                    Rectangle {
+                        x: 15
+                        width: parent.width - 30
+                        height: 4
+                        radius: 2
+                        color: win.line
+                        y: parent.height - (win.compact ? 12 : 17)
+                        Rectangle {
+                            width: parent.width * pedal.level
+                            height: parent.height
+                            radius: 2
+                            color: pedal.tone
+                            Behavior on width {
+                                NumberAnimation {
+                                    duration: win.motion(64)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -28,10 +96,36 @@ ColumnLayout {
         Layout.fillHeight: true
         spacing: win.gap
         Sheet {
+            id: assignment
             Layout.fillWidth: true
             Layout.fillHeight: true
             Heading {
                 text: win.pedalNames[pedals.slot] + " mapping"
+            }
+            Flow {
+                width: parent.width
+                spacing: 7
+                Repeater {
+                    model: ["analog", "hold", "off"]
+                    Act {
+                        objectName: "pedalPreset" + index
+                        text: ["Use axis", "Hold " + ["Space", "W", "S", "Shift"][pedals.slot], "Monitor only"][index]
+                        size: 12
+                        inset: 10
+                        height: 33
+                        hint: ["Map to an available analog axis", "Hold the suggested key above 55% travel", "Read this pedal without sending an action"][index]
+                        selected: pedals.cfg.mode === modelData && (index !== 1 || pedals.cfg.key === ["space", "w", "s", "shiftleft"][pedals.slot])
+                        onClicked: if (index === 1)
+                            win.setVal(pedals.path.slice(0, -1), Object.assign({}, pedals.cfg, {
+                                mode: "hold",
+                                key: ["space", "w", "s", "shiftleft"][pedals.slot],
+                                engage_pct: 55,
+                                release_pct: 40
+                            }))
+                        else
+                            win.call("mapPedal", [pedals.slot, modelData])
+                    }
+                }
             }
             Tag {
                 text: "INPUT PIN AND ACTION"
@@ -63,10 +157,10 @@ ColumnLayout {
                         off: "The bar shows movement. Pick an action to send input.",
                         click: "Tap once when the lever reaches Engage. Return below Release to re-arm.",
                         hold: "Hold the selected key above Engage. Let go when the lever drops below Release.",
-                        combined: "Map two pedals to the same stick axis in opposite directions. Their values subtract.",
+                        combined: "Map two pedals to the same axis in opposite directions. Their values subtract.",
                         pad: "Hold a controller button above the engage threshold.",
                         pwm: "Hold a key for a fraction of each cycle based on pedal travel. Full travel holds continuously.",
-                        analog: "Send continuous travel to a controller axis. Choose an unused axis."
+                        analog: "Send continuous pedal travel to an available axis. Bind it by pressing the pedal in your game."
                     })[pedals.cfg.mode]
             }
             Note {
@@ -138,6 +232,9 @@ ColumnLayout {
             Pick {
                 visible: ["analog", "combined"].includes(pedals.cfg.mode)
                 model: pedals.cfg.mode === "combined" ? win.opt.sticks : win.opt.axes
+                labels: model.map(function (v) {
+                    return win.axisName(v);
+                })
                 chosen: pedals.cfg.axis
                 hint: "Use a trigger for a pedal. Choose an unused axis for each control."
                 onPicked: function (v) {
@@ -179,7 +276,8 @@ ColumnLayout {
             }
         }
         Sheet {
-            Layout.preferredWidth: win.compact ? 322 : 390
+            id: travel
+            Layout.preferredWidth: win.compact ? 352 : Math.min(pedals.width * .414, 540)
             Layout.fillHeight: true
             Heading {
                 text: "Live travel"
@@ -190,7 +288,7 @@ ColumnLayout {
                 height: 44
             }
             Note {
-                text: win.f.sim ? "Drag the bar to test this input. Start at zero, then move past the white mark." : "Release the lever before your first test."
+                text: win.f.sim ? "Drag the bar to test pedal travel." : "Release the lever before your first test."
             }
             Txt {
                 text: "Raw reading   " + ((win.f.raw || {})[pedals.cfg.input] === undefined ? "—" : win.f.raw[pedals.cfg.input])
@@ -208,7 +306,7 @@ ColumnLayout {
                 text: "Calibration"
             }
             Note {
-                text: "Record the released and pressed positions. Use the limits below for fine adjustments."
+                text: "Record the released and fully pressed positions."
             }
             Act {
                 objectName: "calibratePedal"

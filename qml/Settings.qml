@@ -138,7 +138,19 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
         Heading {
-            text: "Application"
+            text: "Wheel Studio  " + Qt.application.version
+        }
+        Row {
+            spacing: 9
+            Act {
+                text: "Release notes"
+                glyph: "arrow"
+                onClicked: Qt.openUrlExternally("https://github.com/UnknownXD-EXE/HomeMade-Sim-Racing-Control-App/releases/tag/v" + Qt.application.version)
+            }
+            Act {
+                text: "Setup guide"
+                onClicked: win.page = 8
+            }
         }
         Note {
             text: "Normally run the game and Wheel Studio without administrator rights. If an elevated game ignores input, use this option to request matching privileges."

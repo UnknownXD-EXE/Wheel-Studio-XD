@@ -72,7 +72,7 @@ Popup {
         } else {
             var span = Math.abs(second - first);
             if (Math.abs(reading - (first + second) / 2) > span * (pot ? .45 : .12)) {
-                warning = "Center is outside 12% of the midpoint.";
+                warning = pot ? "Center is too close to an end stop." : "Center is outside 12% of the midpoint.";
                 return;
             }
             var s = Object.assign({}, win.s);

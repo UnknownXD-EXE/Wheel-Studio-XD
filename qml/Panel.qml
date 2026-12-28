@@ -4,7 +4,7 @@ import QtQuick.Layouts
 
 Rectangle {
     color: win.card
-    radius: 13
+    radius: 18
     border.color: win.line
     implicitHeight: 64
 }

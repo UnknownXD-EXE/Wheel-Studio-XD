@@ -3,7 +3,7 @@
 from .config import binding, default, normalize
 
 PRESETS = {
-    "GT sprint": "540° • Direct stick, analog pedals, paddle shifts and pit limiter",
+    "GT sprint": "540° • Wheel axis, analog pedals, paddle shifts and pit limiter",
     "Rally": "720° • Quick response, analog handbrake and sequential shifting",
     "Truck": "1800° • Progressive steering, range switch, horn and indicators",
     "Keyboard": "360° • Proportional A/D steering and W/S pedals, no driver",
@@ -14,11 +14,12 @@ PRESETS = {
 }
 
 
-def create(name, existing):
+def create(name, existing, calibration=None):
     if name not in PRESETS:
         raise ValueError("Unknown starting profile")
     p = default()
     p["profile"] = name
+    p["backend"] = "vjoy"
     used = {x["profile"].casefold() for x in existing}
     n = 2
     while p["profile"].casefold() in used:
@@ -75,4 +76,16 @@ def create(name, existing):
         clutch.update(mode="off")
     else:
         bind("D9", "tap", "p")
+    if calibration is not None and name != "Gamepad":
+        wheel = calibration["steering"]
+        if s["source"] == wheel["source"]:
+            for key in ("counts_per_turn", "pot_min", "pot_mid", "pot_max", "invert"):
+                s[key] = wheel[key]
+        for new, old in zip(
+            [p["handbrake"], *p["pedals"]],
+            [calibration["handbrake"], *calibration["pedals"]],
+        ):
+            if new["input"] == old["input"]:
+                for key in ("minimum", "maximum", "invert"):
+                    new[key] = old[key]
     return normalize(p)

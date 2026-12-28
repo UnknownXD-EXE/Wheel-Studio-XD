@@ -18,7 +18,10 @@ kernel.QueryFullProcessImageNameW.argtypes = [w.HANDLE, w.DWORD, w.LPWSTR, c.POI
 
 
 def foreground():
-    hwnd = user.GetForegroundWindow()
+    return window_process(user.GetForegroundWindow())
+
+
+def window_process(hwnd):
     pid = w.DWORD()
     user.GetWindowThreadProcessId(hwnd, c.byref(pid))
     h = kernel.OpenProcess(0x1000, False, pid.value)
@@ -32,6 +35,48 @@ def foreground():
         return hwnd, ""
     finally:
         kernel.CloseHandle(h)
+
+
+def running_targets():
+    """Only enumerate titled user windows when the game picker is opened."""
+    found = set()
+    user.IsWindowVisible.argtypes = [w.HWND]
+    user.GetWindowTextLengthW.argtypes = [w.HWND]
+
+    @c.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
+    def visit(hwnd, param):
+        if user.IsWindowVisible(hwnd) and user.GetWindowTextLengthW(hwnd):
+            name = window_process(hwnd)[1]
+            if name.lower().endswith(".exe") and name.lower() not in {
+                "wheelstudio.exe",
+                "python.exe",
+                "pythonw.exe",
+                "explorer.exe",
+                "shellexperiencehost.exe",
+                "textinputhost.exe",
+            }:
+                found.add(name)
+        return True
+
+    user.EnumWindows(visit, 0)
+    return sorted(found, key=str.casefold)
+
+
+def wheel_issue():
+    """Inspect vJoy device 1 without acquiring it or sending any game input."""
+    try:
+        import pyvjoy as vj
+
+        vj._sdk.vJoyEnabled()
+        status = vj._sdk.GetVJDStatus(1)
+        if status in (vj.VJD_STAT_OWN, vj.VJD_STAT_FREE):
+            return ""
+        if status == vj.VJD_STAT_BUSY:
+            return "vJoy device 1 is in use. Close the other mapper and check again."
+    except (Exception, SystemExit):
+        # pyvjoy can raise SystemExit when its optional library is unavailable.
+        pass
+    return "vJoy device 1 is unavailable. Enable it or use mouse or keyboard steering."
 
 
 def installed():
@@ -166,7 +211,8 @@ class Native(Monitor):
                     v = 2 * v - 1
                 setattr(d, "wAxis" + attr, round(16384 + 16383 * v))
             d.lButtons = sum(1 << PAD.index(b) for b in self.buttons)
-            self.device.update()
+            if not self.device.update():
+                raise OSError("vJoy device 1 rejected the output. Check the driver and reconnect.")
         self.dirty = False
         super().pad(axes)
 

@@ -16,7 +16,7 @@ Window {
         radius: 13
         color: "#f20c0e13"
         border.color: "#42464f"
-        Wheel {
+        RaceWheel {
             x: 13
             y: 17
             width: 82
@@ -28,7 +28,7 @@ Window {
             y: 13
             spacing: 6
             Txt {
-                text: win.f.paused ? "PAUSED" : win.p.profile + "   /   " + win.status
+                text: win.f.paused ? "PAUSED" : win.f.issue || (win.p.profile + "   ·   " + win.status)
                 color: win.accent
                 width: 204
                 font.weight: Font.DemiBold
@@ -37,7 +37,7 @@ Window {
             Txt {
                 text: Math.round(win.f.angle || 0) + "°    " + (win.opt.pins.filter(function (k, i) {
                         return win.f.mask & (1 << i);
-                    }).join("  ") || win.friendly(win.s.mode))
+                    }).join("  ") || win.steeringName)
                 color: "white"
                 width: 204
                 font.pixelSize: 15

@@ -1,7 +1,8 @@
 {
   "schema":2,
   "profile":"GT",
-  "steering":{"mode":"stick","angle":540,"counts_per_turn":80,"offset":8000,"curve":1.2},
+  "backend":"vjoy",
+  "steering":{"mode":"stick","angle":540,"counts_per_turn":80,"offset":0,"curve":1.2},
   "handbrake":{"mode":"analog","axis":"RY"},
   "pedals":[{"mode":"analog","axis":"RT"},{"mode":"analog","axis":"LT"},{"mode":"analog","axis":"LY"}],
   "buttons":{

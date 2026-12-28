@@ -16,10 +16,10 @@ Column {
     Note {
         visible: !win.info.needsPad
         color: win.green
-        text: "No virtual controller required by these mappings."
+        text: "These mappings work without a virtual driver."
     }
     Tag {
-        text: "VIRTUAL CONTROLLER"
+        text: "GAME INPUT DRIVER"
         visible: win.info.needsPad
     }
     Note {
@@ -29,7 +29,9 @@ Column {
     }
     Pick {
         visible: win.info.needsPad
-        model: ["xbox", "vjoy"]
+        model: ["vjoy", "xbox"]
+        width: parent.width
+        labels: ["Wheel axis · vJoy", "Xbox 360 · ViGEmBus"]
         chosen: win.p.backend
         hint: "Choose which driver receives virtual button and axis bindings. Mouse and keyboard bindings work independently."
         onPicked: function (v) {
@@ -38,7 +40,13 @@ Column {
     }
     Note {
         visible: win.info.needsPad
-        text: win.p.backend === "vjoy" ? "Use vJoy device 1 with six axes and 14 buttons." : win.f.driver ? "ViGEmBus service detected. Verify your virtual controller in Windows Game Controllers." : "Xbox output requires ViGEmBus. Install the signed driver from the Nefarius release page and restart. For keyboard or mouse only, choose that mode in Steering."
+        text: win.p.backend === "vjoy" ? win.f.wheelIssue || "vJoy device 1 detected. Use X for steering, Rz for throttle and Z for brake with the GT preset." : win.f.driver ? "ViGEmBus service detected. Verify your virtual controller in Windows Game Controllers." : "Xbox output requires ViGEmBus. Install the signed driver from the Nefarius release page and restart. For keyboard or mouse only, choose that mode in Steering."
+    }
+    Act {
+        text: "Check driver again"
+        visible: win.info.needsPad && !win.f.live
+        glyph: "reset"
+        onClicked: win.call("checkDriver")
     }
     Act {
         visible: win.info.needsPad && win.p.backend === "xbox" && !win.f.driver

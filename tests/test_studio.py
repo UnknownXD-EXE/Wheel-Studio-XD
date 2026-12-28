@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from studio.checks import needs_pad, warnings
-from studio.config import ANGLES, MODES, binding, default, normalize
+from studio.config import ANGLES, MODES, THEMES, binding, default, normalize
 from studio.controller import State, decode
 from studio.engine import Engine, response
 from studio.presets import PRESETS, create
@@ -35,6 +35,65 @@ class Tuning(unittest.TestCase):
             sim.values = neutral(p)
             e.tick(0.1, sim.lines(0.1))
             self.assertEqual(e.angle, 0)
+
+    def test_wheel_defaults_and_themes(self):
+        with tempfile.TemporaryDirectory() as root:
+            session = Session(Path(root) / "library.json")
+            self.assertEqual(session.profile["backend"], "vjoy")
+            self.assertEqual(session.profile["steering"]["offset"], 0)
+            for theme in THEMES:
+                session.update("theme.preset", theme)
+                session.save()
+                self.assertEqual(Session(session.path).profile["theme"]["preset"], theme)
+        self.assertEqual(normalize({"schema": 2})["backend"], "xbox")
+        self.assertEqual(normalize({"schema": 2})["steering"]["offset"], 8000)
+
+    def test_legacy_theme_upgrade_only_for_unchanged_default(self):
+        from studio.config import save
+
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "profiles.json"
+            self.p["theme"]["accent"] = "#ff703d"
+            other = create("Mouse", [])
+            other["theme"].update(accent="#ff703d", reduced=True)
+            save(path, dict(profiles=[self.p, other], active=0))
+            raw = path.read_bytes()
+            session = Session(path)
+            self.assertEqual(session.profile["theme"]["accent"], "#54E9CF")
+            self.assertTrue(session.items[1]["theme"]["reduced"])
+            self.assertEqual(session.items[1]["theme"]["accent"], "#ff703d")
+            self.assertEqual(path.read_bytes(), raw)
+            session.update("theme.accent", "#ff703d")
+            session.save()
+            self.assertEqual(Session(path).profile["theme"]["accent"], "#ff703d")
+
+    def test_switch_to_wheel_and_undo(self):
+        with tempfile.TemporaryDirectory() as root:
+            session = Session(Path(root) / "library.json")
+            self.s.update(mode="mouse", counts_per_turn=223.25, invert=True)
+            session.replace(self.p)
+            session.wheel_axis()
+            self.assertEqual(session.profile["backend"], "vjoy")
+            self.assertEqual(session.profile["steering"]["mode"], "stick")
+            self.assertEqual(session.profile["steering"]["offset"], 0)
+            self.assertEqual(session.profile["steering"]["counts_per_turn"], 223.25)
+            self.assertTrue(session.profile["steering"]["invert"])
+            session.history(False)
+            self.assertEqual(session.profile, normalize(self.p))
+
+    def test_reuse_calibration(self):
+        self.s.update(counts_per_turn=220, invert=True)
+        self.p["pedals"][0].update(minimum=44, maximum=882, invert=True)
+        p = create("GT sprint", [self.p], self.p)
+        self.assertEqual(p["steering"]["angle"], 540)
+        self.assertEqual(p["steering"]["full_lock_counts"], 165)
+        self.assertTrue(p["steering"]["invert"])
+        self.assertEqual(p["pedals"][0]["minimum"], 44)
+        self.assertEqual(p["pedals"][0]["mode"], "analog")
+        self.assertFalse(create("Classic", [], self.p)["steering"]["invert"])
+        self.assertFalse(create("Gamepad", [], self.p)["pedals"][0]["invert"])
+        self.assertFalse(create("Rally", [])["steering"]["invert"])
+        self.assertEqual(self.s["angle"], 900)
 
     def test_legacy_and_limits(self):
         p = normalize({"name": "Old", "steering": {"angle": 540}, "theme": "dark"})

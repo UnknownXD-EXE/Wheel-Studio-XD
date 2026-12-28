@@ -1,4 +1,4 @@
-"""Render the same geometric wheel mark used in the navigation rail at each icon size."""
+"""Render the same geometric wheel mark used in the app header at each icon size."""
 
 import struct
 from pathlib import Path
@@ -15,10 +15,10 @@ for side in sizes:
     p = QPainter(image)
     p.setRenderHint(QPainter.Antialiasing)
     p.scale(side / 64, side / 64)
-    p.setBrush(QColor("#FF703D"))
+    p.setBrush(QColor("#54E9CF"))
     p.setPen(Qt.NoPen)
     p.drawRoundedRect(1, 1, 62, 62, 16, 16)
-    p.setBrush(QColor("#101216"))
+    p.setBrush(QColor("#09101B"))
     for x in (8, 21, 34):
         p.drawPolygon(
             QPolygonF(

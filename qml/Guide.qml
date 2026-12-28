@@ -6,7 +6,7 @@ import "Help.js" as H
 RowLayout {
     id: guide
     spacing: win.gap
-    property var steps: ["Select a source", "Set up steering", "Check the levers", "Choose a game", "Test and save"]
+    property var steps: ["Connect your wheel", "Set up steering", "Test the pedals", "Choose a game", "Save and drive"]
     property int stage: win.guideStep
     Sheet {
         Layout.preferredWidth: win.compact ? 244 : 300
@@ -40,6 +40,24 @@ RowLayout {
         id: details
         Layout.fillWidth: true
         Layout.fillHeight: true
+        Rectangle {
+            width: parent.width
+            height: 5
+            radius: 3
+            color: win.raised
+            Rectangle {
+                height: 5
+                radius: 3
+                color: win.accent
+                width: parent.width * (guide.stage + 1) / 5
+                Behavior on width {
+                    NumberAnimation {
+                        duration: win.motion(250)
+                        easing.type: Easing.OutCubic
+                    }
+                }
+            }
+        }
         Tag {
             text: "STEP " + (guide.stage + 1) + " OF 5"
             color: win.accent
@@ -53,23 +71,28 @@ RowLayout {
             width: parent.width
             spacing: 12
             Note {
-                text: "No hardware yet? Stay in Simulator and use the sliders to practice. For real hardware, upload the Arduino sketch and close Serial Monitor."
+                text: "For a test run, stay in Simulator. For USB, upload the WheelStudio sketch to your board and close Serial Monitor."
             }
-            Connection {}
+            Connection {
+                showExtras: false
+            }
         }
         Column {
             visible: guide.stage === 1
             width: parent.width
             spacing: 12
             Note {
-                text: "Pick the input your game supports. Mouse and keyboard steering work without a virtual gamepad."
+                text: "Choose Wheel axis for games with wheel bindings. Mouse and keyboard steering also work without a driver."
             }
             Pick {
                 width: parent.width
-                model: win.opt.modes
+                model: win.steeringChoices
+                labels: model.map(function (k) {
+                    return win.modeName(k);
+                })
                 chosen: win.s.mode
                 onPicked: function (v) {
-                    win.setVal("steering.mode", v);
+                    win.chooseMode(v);
                 }
             }
             Note {
@@ -77,7 +100,7 @@ RowLayout {
             }
             Row {
                 spacing: 12
-                Wheel {
+                RaceWheel {
                     width: 105
                     height: 105
                     degrees: win.f.angle || 0
@@ -109,7 +132,7 @@ RowLayout {
             width: parent.width
             spacing: 10
             Note {
-                text: "Select a lever. Record its released and fully pressed positions, then assign its action in Pedals & levers."
+                text: "Select a lever. Record its released and fully pressed positions, then assign its action in Pedals."
             }
             Pick {
                 model: win.pedalNames
@@ -152,7 +175,7 @@ RowLayout {
             width: parent.width
             spacing: 12
             Note {
-                text: win.f.sim ? "Save this profile and try the demo on the Dashboard. To play, connect a board in the first step." : "Save first. Arm only when you’re ready, focus the game and press Center. Test that switching away releases any held key."
+                text: win.f.sim ? "Save this profile and try the demo on Drive. To play, connect a board in the first step." : "Save first. Arm only when you’re ready, focus the game and press Center. Test that switching away releases any held key."
             }
             Row {
                 spacing: 9
@@ -162,7 +185,7 @@ RowLayout {
                     onClicked: win.call("save")
                 }
                 Act {
-                    text: "Dashboard"
+                    text: "Drive"
                     hint: "Open the live monitors and simulator controls."
                     onClicked: win.page = 0
                 }

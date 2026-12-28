@@ -3,7 +3,30 @@ from pathlib import Path
 from importlib.util import find_spec
 import struct
 
+from PyInstaller.utils.win32 import versioninfo as vi
+from studio import __version__
+
 root = Path(SPECPATH)
+installer = (root/"WheelStudio.iss").read_text(encoding="utf8")
+if "AppVersion="+__version__ not in installer.splitlines():
+    raise RuntimeError("Set the same version in WheelStudio.iss and studio/__init__.py")
+version_tuple = tuple(map(int, __version__.split("."))) + (0,)
+metadata = {
+    "FileDescription": "Wheel Studio for Windows",
+    "FileVersion": __version__,
+    "OriginalFilename": "WheelStudio.exe",
+    "ProductName": "Wheel Studio",
+    "ProductVersion": __version__,
+}
+version = vi.VSVersionInfo(
+    ffi=vi.FixedFileInfo(filevers=version_tuple, prodvers=version_tuple, fileType=1),
+    kids=[
+        vi.StringFileInfo([vi.StringTable("040904B0", [
+            vi.StringStruct(k, v) for k, v in metadata.items()
+        ])]),
+        vi.VarFileInfo([vi.VarStruct("Translation", [1033, 1200])]),
+    ],
+)
 if struct.calcsize("P") != 8:
     raise RuntimeError("Build with 64-bit Python")
 
@@ -41,5 +64,5 @@ a.binaries = [item for item in a.binaries if required(item)]
 a.datas = [item for item in a.datas if required(item)]
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, a.binaries, a.datas, [],
-          name="WheelStudio", icon=str(root/"WheelStudio.ico"), debug=False, strip=False, upx=False, console=False,
+          name="WheelStudio", version=version, icon=str(root/"WheelStudio.ico"), debug=False, strip=False, upx=False, console=False,
           disable_windowed_traceback=False, uac_admin=False)

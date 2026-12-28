@@ -40,10 +40,13 @@ RowLayout {
                     objectName: "steeringMode"
                     width: Math.min(245, parent.parent.width - 116)
                     hint: "Choose the control your game expects. The live preview updates immediately."
-                    model: win.opt.modes
+                    model: win.steeringChoices
+                    labels: model.map(function (v) {
+                        return win.modeName(v);
+                    })
                     chosen: steer.mode
                     onPicked: function (value) {
-                        win.setVal("steering.mode", value);
+                        win.chooseMode(value);
                     }
                 }
                 Pick {
@@ -107,6 +110,7 @@ RowLayout {
                 spacing: 18
                 Act {
                     objectName: "calibrateSteering"
+                    primary: true
                     visible: !steer.switches && !win.f.controller
                     text: "Calibrate"
                     glyph: "center"
@@ -133,12 +137,15 @@ RowLayout {
             }
             Tag {
                 visible: win.padMode
-                text: "STICK AXIS"
+                text: "STEERING AXIS"
             }
             Pick {
                 objectName: "steerAxis"
                 visible: win.padMode
                 model: win.opt.sticks
+                labels: model.map(function (v) {
+                    return win.axisName(v);
+                })
                 chosen: win.s.axis
                 onPicked: function (v) {
                     win.setVal("steering.axis", v);
@@ -154,6 +161,23 @@ RowLayout {
             spacing: 13
             Heading {
                 text: "Response curve"
+            }
+            Row {
+                spacing: 6
+                Repeater {
+                    model: [1, 1.55, .76]
+                    Act {
+                        text: ["Linear", "Gentle", "Sharp"][index]
+                        hint: ["Direct, even steering", "Finer control near center", "Quicker steering near center"][index]
+                        objectName: "curvePreset" + index
+                        selected: win.s.shape === "power" && win.s.curve === modelData && win.s.sensitivity === 1
+                        onClicked: win.setVal("steering", Object.assign({}, win.s, {
+                            shape: "power",
+                            curve: modelData,
+                            sensitivity: 1
+                        }))
+                    }
+                }
             }
             Pick {
                 objectName: "shape"
@@ -234,7 +258,7 @@ RowLayout {
             width: parent.width
             spacing: 13
             Heading {
-                text: win.friendly(steer.mode)
+                text: win.steeringName
             }
             Note {
                 text: H.modes[steer.mode][1]
@@ -245,7 +269,7 @@ RowLayout {
             }
             Adjust {
                 visible: win.padMode
-                title: "Stick offset"
+                title: "Axis offset"
                 detailed: true
                 path: "steering.offset"
                 hi: 32766
@@ -312,7 +336,7 @@ RowLayout {
                 }
             }
             Pick {
-                visible: ["keys_hold", "keys_tap"].indexOf(steer.mode) >= 0
+                visible: ["keys_hold", "keys_tap", "keys_repeat"].indexOf(steer.mode) >= 0
                 model: ["counts", "degrees"]
                 chosen: win.s.units
                 onPicked: function (value) {
@@ -320,7 +344,7 @@ RowLayout {
                 }
             }
             Adjust {
-                visible: ["keys_hold", "keys_tap"].indexOf(steer.mode) >= 0
+                visible: ["keys_hold", "keys_tap", "keys_repeat"].indexOf(steer.mode) >= 0
                 title: "Press threshold"
                 path: "steering.press"
                 lo: .1
@@ -349,7 +373,15 @@ RowLayout {
                 hi: 50
             }
             Adjust {
-                visible: ["keys_tap", "zones"].indexOf(steer.mode) >= 0
+                visible: steer.mode === "keys_repeat"
+                title: "Max taps / second"
+                path: "steering.max_taps_hz"
+                lo: 2
+                hi: 25
+                detailed: true
+            }
+            Adjust {
+                visible: ["keys_tap", "keys_repeat", "zones"].indexOf(steer.mode) >= 0
                 title: "Tap (ms)"
                 path: "steering.tap_ms"
                 lo: 1
@@ -395,9 +427,52 @@ RowLayout {
         }
     }
     Sheet {
-        Layout.preferredWidth: win.compact ? 300 : 385
-        Heading {
-            text: "Live test"
+        id: livePanel
+        Layout.preferredWidth: win.compact ? 365 : Math.min(556, steer.width * .406)
+        Layout.fillHeight: true
+        gap: win.compact ? 7 : 10
+        RowLayout {
+            width: parent.width
+            Heading {
+                text: "Live steering"
+                Layout.fillWidth: true
+            }
+            Act {
+                text: "Center"
+                height: 32
+                glyph: "center"
+                onClicked: win.act("recenter")
+            }
+        }
+        Rectangle {
+            width: parent.width
+            height: win.compact ? 103 : Math.min(206, livePanel.height * .265)
+            color: win.base
+            radius: 12
+            RaceWheel {
+                anchors.verticalCenter: parent.verticalCenter
+                x: 13
+                width: parent.height - 15
+                height: width
+            }
+            Column {
+                x: parent.height + 15
+                anchors.verticalCenter: parent.verticalCenter
+                Tag {
+                    text: "WHEEL ANGLE"
+                }
+                Txt {
+                    text: Math.round(win.f.angle || 0) + "°"
+                    font.pixelSize: win.compact ? 23 : 32
+                    font.bold: true
+                    color: win.accent
+                }
+                Txt {
+                    text: win.s.angle + "° total travel"
+                    color: win.muted
+                    font.pixelSize: 12
+                }
+            }
         }
         Row {
             visible: steer.switches && win.sandbox
@@ -414,7 +489,7 @@ RowLayout {
         }
         Note {
             visible: !steer.switches
-            text: win.f.sim ? "Drag to turn. The marker shows how far the wheel is from center." : "Turn your wheel to check the response."
+            text: win.f.sim ? "Drag the slider to test a turn." : "Turn your wheel to check the response."
         }
         Track {
             objectName: "turnTest"
@@ -428,32 +503,48 @@ RowLayout {
             hint: "Move the simulated encoder left or right."
             onMoved: win.steerSim(value)
         }
-        Row {
-            spacing: 8
+        RowLayout {
+            width: parent.width
+            spacing: 6
+            Txt {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                color: win.accent
+                font.pixelSize: 13
+                text: win.padMode ? win.axisName(win.s.axis) + "   " + Math.round(((win.f.axes || {})[win.s.axis] || 0) * 100) + "%" : win.s.mode === "mouse" ? "Mouse movement    " + (win.f.net || 0) + " px" : (win.f.down || []).join(" + ") || win.steeringName
+            }
             Act {
-                text: "Center"
-                glyph: "center"
-                onClicked: win.act("recenter")
+                visible: win.padMode
+                text: "− 250"
+                height: 30
+                inset: 9
+                size: 12
+                hint: H.system.dz_down[1]
+                onClicked: win.act("dz_down")
             }
             Txt {
-                height: 38
-                text: Math.round(win.f.angle || 0) + "°    " + (win.f.down || []).join(" + ")
-                color: win.accent
-                width: 140
+                visible: win.padMode
+                text: "Offset  " + win.s.offset
+                font.pixelSize: 12
+            }
+            Act {
+                visible: win.padMode
+                objectName: "offsetUp"
+                text: "+ 250"
+                height: 30
+                inset: 9
+                size: 12
+                hint: H.system.dz_up[1]
+                onClicked: win.act("dz_up")
             }
         }
-        Item {
-            height: 4
-            width: 1
-        }
-        Layout.fillHeight: true
         Heading {
-            text: "Response   /   " + Math.round((win.f.value || 0) * 100) + "%"
+            text: "Response   ·   " + Math.round((win.f.value || 0) * 100) + "%"
         }
         Canvas {
             id: curve
             width: parent.width
-            height: 153
+            height: win.compact ? 85 : Math.max(100, Math.min(156, livePanel.height * .21))
             property var settings: win.s
             property real angle: win.f.angle || 0
             onSettingsChanged: requestPaint()
@@ -490,74 +581,23 @@ RowLayout {
                 ctx.fillRect(Math.min(w - 3, Math.abs(angle) * 2 * w / s.angle), 0, 3, h);
             }
         }
-        Txt {
-            text: "0°                                     " + (win.s.angle / 2) + "°  lock"
-            color: win.muted
-        }
-        Row {
-            spacing: 8
-            visible: win.padMode
-            Act {
-                text: "− 250"
-                hint: H.system.dz_down[1]
-                onClicked: win.act("dz_down")
+        RowLayout {
+            width: parent.width
+            Txt {
+                text: "Center"
+                color: win.muted
+                Layout.fillWidth: true
+                font.pixelSize: 12
             }
             Txt {
-                text: "Offset  " + win.s.offset
-                height: 36
-            }
-            Act {
-                objectName: "offsetUp"
-                text: "+ 250"
-                hint: H.system.dz_up[1]
-                onClicked: win.act("dz_up")
+                text: (win.s.angle / 2) + "° lock"
+                color: win.muted
+                font.pixelSize: 12
             }
         }
-        Heading {
-            text: "Test lane"
-        }
-        Rectangle {
-            width: parent.width
-            height: 92
-            radius: 10
-            color: win.base
-            clip: true
-            Repeater {
-                model: 10
-                Rectangle {
-                    width: 16
-                    height: 2
-                    y: 45
-                    x: index * 34
-                    color: win.line
-                }
-            }
-            Rectangle {
-                width: 28
-                height: 50
-                radius: 7
-                color: win.accent
-                y: 20
-                x: (parent.width - width) * (1 + (win.f.value || 0)) / 2
-                rotation: (win.f.value || 0) * 22
-                Behavior on x {
-                    NumberAnimation {
-                        duration: win.motion(65)
-                    }
-                }
-                Rectangle {
-                    x: 4
-                    y: 10
-                    width: 20
-                    height: 12
-                    color: win.base
-                    radius: 4
-                }
-            }
-        }
-        Txt {
-            text: win.s.axis + "   " + Math.round(((win.f.axes || {})[win.s.axis] || 0) * 32767) + "   •   Net px   " + (win.f.net || 0)
-            color: win.muted
+        Note {
+            visible: win.padMode
+            text: "Leave offset at zero for linear travel. Increase it only if your game ignores small movements."
         }
         Act {
             visible: !!win.f.live

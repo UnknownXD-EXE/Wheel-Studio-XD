@@ -6,40 +6,34 @@ Column {
     id: target
     width: parent.width
     spacing: 10
+    GamePicker {
+        id: picker
+    }
     Tag {
         text: "GAME EXECUTABLE"
     }
     RowLayout {
         width: parent.width
-        spacing: 8
-        Entry {
-            id: game
-            objectName: "gameName"
+        Txt {
             Layout.fillWidth: true
-            implicitWidth: 100
-            text: win.p.match_exe
-            placeholderText: "ExampleGame.exe"
-            hint: "Enter the process filename with .exe, or click Browse."
-            onAccepted: target.apply()
+            Layout.minimumWidth: 0
+            text: win.p.match_exe || "No game selected"
+            elide: Text.ElideMiddle
+            color: win.p.match_exe ? win.ink : win.muted
         }
         Act {
-            text: "Browse"
-            hint: "Choose the game’s .exe file. Only its filename is saved."
-            onClicked: win.call("browseGame")
+            objectName: "gameName"
+            text: win.p.match_exe ? "Change" : "Choose game"
+            primary: true
+            hint: "Select a running game, browse for its executable or enter the file name."
+            onClicked: picker.open()
         }
         Act {
-            text: "Apply"
-            hint: "Use the game filename you entered."
-            primary: game.text.trim() !== win.p.match_exe
-            onClicked: target.apply()
+            visible: !!win.p.match_exe
+            text: "Clear"
+            quiet: true
+            onClicked: win.setVal("match_exe", "")
         }
-    }
-    function apply() {
-        if (win.setVal("match_exe", game.text.trim()))
-            win.tell("Game target updated");
-    }
-    Note {
-        text: win.p.match_exe ? "Current target   " + win.p.match_exe : "Choose the game’s actual .exe, not a shortcut or launcher."
     }
     Toggle {
         text: "Only send while this game has focus"

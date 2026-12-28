@@ -15,12 +15,13 @@ def render(app, win, bridge, session, service, engine):
         for size in sys.argv[1:] or ["1380x900"]:
             win.resize(*map(int, size.split("x")))
             win.setProperty("page", 0)
-            win.setProperty("demo", True)
-            yield 3900 if size.startswith("1380") else 1200
+            yield 700
+            service.send("sim", [9, 4, 128, 834, 76, 362])
+            yield 310
             for page in range(9):
                 if page:
                     win.setProperty("page", page)
-                    yield 360
+                    yield 460
                 assert win.grabWindow().save(str(output / f"{size}-{page}.png"))
         app.quit()
 
@@ -33,7 +34,7 @@ def render(app, win, bridge, session, service, engine):
             pass
 
     QTimer.singleShot(250, advance)
-    QTimer.singleShot(35000, lambda: app.exit(2))
+    QTimer.singleShot(20000 * max(1, len(sys.argv) - 1), lambda: app.exit(2))
 
 
 if __name__ == "__main__":

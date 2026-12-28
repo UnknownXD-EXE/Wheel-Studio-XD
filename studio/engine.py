@@ -134,6 +134,7 @@ class Engine:
         self.smooth = self.rate = self.net = self.target = self.pending = self.carry = 0.0
         self.cursor = None
         self.phase = self.now
+        self.repeat_phase = 0.0
         self.value = 0.0
         self.axis = {}
         self.path = []
@@ -481,6 +482,28 @@ class Engine:
             if v >= s["press"]:
                 self.direction = direction
             self.hold("steer", (key,) if self.direction else ())
+        elif mode == "keys_repeat":
+            # Preserve the fraction of a cycle while changing speed. Never replay
+            # a backlog of delayed taps after a stall or direction change.
+            distance = mag * (s["angle"] / 2 if s["units"] == "degrees" else lock)
+            turn = direction if distance >= s["press"] else 0
+            if not turn or turn != self.direction:
+                self.hold("steer")
+                self.until.pop("steer", None)
+                self.repeat_phase = 1.0
+                self.direction = turn
+            if not turn:
+                return
+            if mag >= 0.995:
+                self.until.pop("steer", None)
+                self.hold("steer", (key,))
+                self.repeat_phase = 1.0
+                return
+            hz = 2 + mag * (s["max_taps_hz"] - 2)
+            self.repeat_phase += dt * hz
+            if self.repeat_phase >= 1:
+                self.repeat_phase %= 1
+                self.pulse("steer", key, min(s["tap_ms"], 750 / s["max_taps_hz"]))
         elif mode == "keys_tap":
             threshold = s["press"] * (s["counts_per_turn"] / 360 if s["units"] == "degrees" else 1)
 

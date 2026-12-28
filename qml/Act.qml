@@ -25,14 +25,17 @@ Button {
     scale: down ? .96 : 1
     Behavior on scale {
         NumberAnimation {
-            duration: win.motion(110)
-            easing.type: Easing.OutCubic
+            duration: win.motion(160)
+            easing.type: Easing.OutBack
         }
     }
     implicitWidth: Math.max(36, row.implicitWidth + 2 * inset)
     hoverEnabled: true
     opacity: enabled ? 1 : .48
     padding: 0
+    HoverHandler {
+        cursorShape: Qt.PointingHandCursor
+    }
     contentItem: Item {
         Row {
             id: row
@@ -57,7 +60,7 @@ Button {
         }
     }
     background: Rectangle {
-        radius: 7
+        radius: 10
         color: b.primary ? (b.down ? Qt.darker(b.tint, 1.15) : b.hovered ? Qt.lighter(b.tint, 1.09) : b.tint) : b.down ? win.edge : b.selected ? Qt.alpha(b.tint, b.hovered ? .19 : .115) : b.hovered ? win.edge : b.quiet ? "transparent" : b.danger ? Qt.alpha(win.red, .09) : win.raised
         border.color: b.visualFocus ? b.tint : b.primary || b.quiet || b.selected ? "transparent" : b.danger ? Qt.alpha(win.red, .28) : win.line
         Behavior on color {

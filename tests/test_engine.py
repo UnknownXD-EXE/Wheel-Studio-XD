@@ -49,6 +49,29 @@ class Logic(unittest.TestCase):
         self.tick(0.659)
         self.assertIn("d", self.keys)
 
+    def test_variable_rate_taps(self):
+        self.s.update(mode="keys_repeat", max_taps_hz=18, tap_ms=25, press=4)
+        self.pos(2, 0)
+        self.assertFalse(self.keys)
+        self.pos(60, 0.001)
+        for ms in range(2, 495):
+            self.tick(ms / 1000)
+        self.assertEqual(self.e.out.events.count("+d"), 5)
+        self.pos(-30, 0.50)
+        self.assertEqual(self.keys, {"a"})
+        self.pos(30, 0.51)
+        self.assertEqual(self.keys, {"d"})
+        self.pos(0, 0.512)
+        self.assertFalse(self.keys)
+        self.pos(-120, 0.55)
+        self.tick(0.84)
+        self.assertEqual(self.keys, {"a"})
+        self.pos(-40, 0.85)
+        self.tick(0.88)
+        self.assertFalse(self.keys)
+        self.e.disconnect()
+        self.assertFalse(self.keys)
+
     def test_taps(self):
         self.s.update(mode="keys_tap", press=3, every=2)
         self.pos(9)

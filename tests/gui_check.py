@@ -49,7 +49,30 @@ def suite(app, win, bridge, session, service, engine):
         win.resize(1240, 850)
         yield 550
         assert bridge.latest["online"] and not bridge.latest["live"]
-        print("Dashboard, demo and hold", flush=True)
+        print("Drive, steering preview, game selection and instruments", flush=True)
+        assert session.profile["backend"] == "vjoy"
+        assert session.profile["steering"]["offset"] == 0
+        click("quickGame")
+        yield 310
+        click("quickExe")
+        for k in [Qt.Key_B, Qt.Key_U, Qt.Key_S, Qt.Key_Period, Qt.Key_E, Qt.Key_X, Qt.Key_E]:
+            QTest.keyClick(win, k)
+        click("applyExe")
+        yield 190
+        assert session.profile["match_exe"] == "bus.exe", session.profile["match_exe"]
+        yield from select("driveMode", 0)
+        assert session.profile["steering"]["mode"] == "mouse"
+        assert bridge.perform("edit", '["backend","xbox"]')
+        yield 180
+        yield from select("driveMode", 1)
+        assert session.profile["steering"]["mode"] == "stick"
+        assert session.profile["backend"] == "vjoy"
+        click("instruments")
+        yield 260
+        assert win.property("detailed")
+        click("page0")
+        yield 280
+        assert not win.property("detailed")
         click("demo")
         yield 340
         assert abs(bridge.latest["angle"]) > 15
@@ -80,6 +103,15 @@ def suite(app, win, bridge, session, service, engine):
         print("Pin choice, macro and step editor", flush=True)
         click("page1")
         yield 200
+        click("bank1")
+        yield 130
+        click("pinB10")
+        yield 120
+        click("quickBind2")
+        yield 130
+        assert session.profile["buttons"]["B10"]["key"] == "h"
+        click("bank0")
+        yield 120
         click("pinD5")
         yield 120
         yield from select("actionPick", 7)
@@ -92,7 +124,7 @@ def suite(app, win, bridge, session, service, engine):
         yield 200
         click("offsetUp")
         yield 180
-        assert session.profile["steering"]["offset"] == 8250
+        assert session.profile["steering"]["offset"] == 250
         from studio.config import MODES
 
         for i, mode in enumerate(MODES):
@@ -113,6 +145,9 @@ def suite(app, win, bridge, session, service, engine):
         assert session.profile["steering"]["counts_per_turn"] > 100, session.profile["steering"]
         click("steerTab1")
         yield 130
+        click("curvePreset1")
+        yield 155
+        assert session.profile["steering"]["curve"] == 1.55
         yield from select("shape", 2)
         assert session.profile["steering"]["shape"] == "custom"
         click("steerTab0")
@@ -133,6 +168,10 @@ def suite(app, win, bridge, session, service, engine):
         yield 160
         click("pedal1")
         yield 120
+        click("pedalPreset1")
+        yield 150
+        assert session.profile["pedals"][0]["key"] == "w"
+        assert session.profile["pedals"][0]["mode"] == "hold"
         for i, mode in enumerate(("off", "click", "hold", "analog", "pwm", "pad", "combined")):
             yield from select("leverMode", i)
             assert session.profile["pedals"][0]["mode"] == mode
@@ -163,12 +202,16 @@ def suite(app, win, bridge, session, service, engine):
         click("newPreset")
         yield 200
         assert session.profile["profile"] == "GT sprint"
+        assert session.profile["steering"]["counts_per_turn"] > 100
+        assert session.profile["pedals"][0]["minimum"] > 0
         click("undo")
         yield 180
         assert session.profile["profile"] == "Road"
         click("redo")
         yield 180
         assert session.profile["profile"] == "GT sprint"
+        assert session.profile["steering"]["counts_per_turn"] > 100
+        assert session.profile["pedals"][0]["minimum"] > 0
         click("undo")
         yield 180
         print("Recording and replay", flush=True)
@@ -193,9 +236,14 @@ def suite(app, win, bridge, session, service, engine):
         print("Appearance, simulated dropout and settings", flush=True)
         click("page5")
         yield 150
-        click("theme1")
-        yield 150
-        assert session.profile["theme"]["preset"] == "neon"
+        from studio.config import THEMES
+
+        for i, theme in enumerate(THEMES):
+            click("theme" + str(i))
+            yield 215
+            assert session.profile["theme"]["preset"] == theme
+        click("theme0")
+        yield 205
         yield from select("wallpaper", 2)
         assert session.profile["theme"]["background"] == "particles"
         yield from select("wallpaper", 1)

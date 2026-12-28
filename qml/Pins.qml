@@ -47,13 +47,14 @@ RowLayout {
     }
     Component.onDestruction: releaseTest()
     Sheet {
-        Layout.preferredWidth: win.compact ? 298 : 348
+        id: buttonMap
+        Layout.preferredWidth: win.compact ? 314 : 394
         Layout.fillHeight: true
         margin: win.compact ? 15 : 20
         RowLayout {
             width: parent.width
             Heading {
-                text: "Switches"
+                text: "Button map"
                 Layout.fillWidth: true
             }
             Act {
@@ -66,124 +67,109 @@ RowLayout {
                 onClicked: editor.learning = !editor.learning
             }
         }
-        Note {
-            text: "Select a pin below or use Detect pin and press its switch."
-        }
-        Rectangle {
-            visible: !win.f.controller
+        RowLayout {
             width: parent.width
-            height: 314
-            radius: 12
-            color: "#132e33"
-            border.color: "#28646b"
-            Rectangle {
-                x: 0
-                y: 29
-                width: 46
-                height: 39
-                color: "#b8cdd0"
-                radius: 3
-                Rectangle {
-                    width: 27
-                    height: 21
-                    color: "#375765"
-                    x: 3
-                    y: 8
-                    radius: 2
+            spacing: 6
+            Repeater {
+                model: ["D5 – D12", "B9 – B16"]
+                Act {
+                    objectName: "bank" + index
+                    text: modelData
+                    Layout.fillWidth: true
+                    selected: Math.floor(editor.bit / 8) === index
+                    onClicked: if (!selected)
+                        win.selectedPin = win.opt.pins[index * 8]
+                    hint: index ? "Extra switches on the optional expander" : "Eight standard wheel switches"
                 }
             }
-            Rectangle {
-                x: 13
-                y: 244
-                width: 54
-                height: 46
-                color: "#101720"
-                radius: 6
-            }
-            Rectangle {
-                x: 80
-                y: 132
-                width: 49
-                height: 155
-                color: "#0b1720"
-                radius: 4
-                Repeater {
-                    model: 13
-                    Row {
-                        y: 6 + index * 11
-                        x: -4
-                        spacing: 41
-                        Rectangle {
-                            width: 8
-                            height: 4
-                            color: "#80969e"
-                        }
-                        Rectangle {
-                            width: 8
-                            height: 4
-                            color: "#80969e"
-                        }
-                    }
-                }
-                Txt {
-                    anchors.centerIn: parent
-                    rotation: -90
-                    text: "ATmega328P"
-                    font.pixelSize: 12
-                    color: "#bfcdd1"
-                }
-            }
-            Txt {
-                x: 61
-                y: 32
-                text: "UNO"
-                font.bold: true
-                color: "#d1fbfa"
-                font.pixelSize: 20
-            }
-            Txt {
-                x: 15
-                y: 88
-                text: "DIGITAL     5 – 12"
-                font.pixelSize: 11
-                color: "#81c8c9"
-            }
-            Column {
-                anchors.right: parent.right
-                anchors.rightMargin: 12
-                y: 11
-                spacing: 4
-                Repeater {
-                    model: win.opt.pins.slice(0, 8).reverse()
-                    Act {
-                        objectName: "pin" + modelData
-                        width: 92
-                        height: 33
-                        text: modelData
-                        glyph: "dot"
-                        primary: !!(win.f.mask & (1 << (7 - index))) || editor.pin === modelData
-                        tint: win.f.mask & (1 << (7 - index)) ? "#fbb464" : win.accent
-                        hint: "Edit " + modelData + " • " + win.bindingFor(modelData)
-                        onClicked: win.selectedPin = modelData
-                    }
-                }
-            }
+        }
+        Note {
+            visible: editor.learning
+            text: "Press any switch on your wheel to edit its assignment."
+            color: win.accent
         }
         Column {
             width: parent.width
-            spacing: 5
-            visible: !!win.f.controller
+            spacing: 6
             Repeater {
-                model: win.opt.pad
-                Act {
+                model: 8
+                AbstractButton {
+                    id: channel
+                    property int bit: index + (editor.bit < 8 ? 0 : 8)
+                    property string pin: win.opt.pins[bit]
+                    property var binding: win.p[editor.bank][pin]
+                    property bool active: win.selectedPin === pin
+                    property bool lit: !!(win.f.mask & (1 << bit))
+                    property string actionName: binding ? H.actions[binding.type][0] : alt.checked ? "Inherit" : "Unassigned"
+                    objectName: "pin" + pin
+                    text: pin + " " + actionName
                     width: parent.width
-                    text: win.opt.pins[index] + "    " + win.friendly(modelData.toLowerCase())
-                    leftAlign: true
-                    selected: editor.pin === win.opt.pins[index]
-                    primary: !!(win.f.mask & (1 << index))
-                    onClicked: win.selectedPin = win.opt.pins[index]
+                    height: Math.max(39, Math.min(63, (buttonMap.height - 183) / 8))
+                    hoverEnabled: true
+                    padding: 0
+                    background: Rectangle {
+                        color: channel.lit ? Qt.alpha(win.green, .21) : channel.active ? Qt.alpha(win.accent, .105) : channel.hovered ? win.edge : win.raised
+                        radius: 10
+                        border.width: 1
+                        border.color: channel.active || channel.visualFocus ? win.accent : channel.lit ? win.green : "transparent"
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: win.motion(110)
+                            }
+                        }
+                    }
+                    contentItem: RowLayout {
+                        spacing: 10
+                        Item {
+                            width: 3
+                        }
+                        Rectangle {
+                            width: 7
+                            height: 7
+                            radius: 4
+                            color: channel.lit ? win.green : channel.active ? win.accent : win.muted
+                            opacity: channel.lit || channel.active ? 1 : .45
+                        }
+                        Txt {
+                            text: channel.pin
+                            font.bold: true
+                            font.pixelSize: 14
+                            color: channel.active ? win.accent : win.ink
+                            Layout.preferredWidth: 33
+                        }
+                        Txt {
+                            text: win.f.controller && channel.bit < 14 ? win.friendly(win.opt.pad[channel.bit].toLowerCase()) : channel.actionName
+                            Layout.minimumWidth: 0
+                            Layout.fillWidth: true
+                            color: win.muted
+                            font.pixelSize: 12
+                        }
+                        Txt {
+                            text: win.bindingFor(channel.pin, alt.checked)
+                            Layout.maximumWidth: channel.width * .34
+                            font.weight: Font.DemiBold
+                            color: channel.active ? win.accent : win.ink
+                            font.pixelSize: 13
+                        }
+                        Item {
+                            width: 5
+                        }
+                    }
+                    onClicked: {
+                        win.selectedPin = pin;
+                        editor.learning = false;
+                        inspector.scrollHome();
+                    }
+                    Hint {
+                        text: channel.pin + " · " + channel.actionName
+                        visible: channel.hovered
+                    }
                 }
             }
+        }
+        Note {
+            visible: editor.bit >= 8 && !win.f.controller
+            text: "B9–B16 require the optional switch expander and WHEEL_EXPANDER enabled in the sketch."
         }
         Tag {
             text: "ENCODER AND ANALOG"
@@ -221,23 +207,6 @@ RowLayout {
             hint: "Simulate a press on D4. The default is Center."
             onClicked: win.call("knob")
         }
-        Tag {
-            text: "EXTENDED BUTTONS"
-        }
-        Grid {
-            columns: 4
-            spacing: 5
-            Repeater {
-                model: win.opt.pins.slice(8)
-                Act {
-                    text: modelData
-                    width: 54
-                    primary: editor.pin === modelData || !!(win.f.mask & (1 << (8 + index)))
-                    hint: "Configure extension bit " + (index + 9) + ". Enable WHEEL_EXPANDER in the sketch for eight extra switches."
-                    onClicked: win.selectedPin = modelData
-                }
-            }
-        }
     }
     Sheet {
         id: inspector
@@ -246,7 +215,7 @@ RowLayout {
         RowLayout {
             width: parent.width
             Heading {
-                text: editor.pin + "  /  " + (win.f.mask & (1 << editor.bit) ? "Pressed" : "Released")
+                text: editor.pin + "    ·    " + (win.f.mask & (1 << editor.bit) ? "Pressed" : "Released")
                 Layout.fillWidth: true
             }
             Act {
@@ -292,6 +261,47 @@ RowLayout {
             visible: win.s.mode === "paddles" && [win.s.left_pin, win.s.right_pin].includes(editor.pin)
             text: "This switch also steers. Leave it unassigned for steering only."
             color: win.amber
+        }
+        Tag {
+            text: "QUICK ASSIGN"
+        }
+        Flow {
+            width: parent.width
+            spacing: 7
+            Repeater {
+                model: ["Shift down · Q", "Shift up · E", "Horn · H", "Lights · L", "Precision", "Clear"]
+                Act {
+                    objectName: "quickBind" + index
+                    text: modelData
+                    size: 12
+                    inset: 10
+                    height: 32
+                    onClicked: win.setVal(editor.bank + "." + editor.pin, [
+                        {
+                            type: "tap",
+                            key: "q"
+                        },
+                        {
+                            type: "tap",
+                            key: "e"
+                        },
+                        {
+                            type: "hold",
+                            key: "h"
+                        },
+                        {
+                            type: "toggle",
+                            key: "l"
+                        },
+                        {
+                            type: "precision"
+                        },
+                        {
+                            type: "none"
+                        }
+                    ][index])
+                }
+            }
         }
         Tag {
             text: "BUTTON ACTION"
@@ -489,49 +499,6 @@ RowLayout {
             title: "Steer strength (%)"
             path: "steering.precision_pct"
             lo: 1
-        }
-        Tag {
-            text: "QUICK ASSIGN"
-        }
-        Flow {
-            width: parent.width
-            spacing: 7
-            Repeater {
-                model: ["Shift down", "Shift up", "Horn", "Lights", "Precision", "Clear"]
-                Act {
-                    text: modelData
-                    size: 12
-                    inset: 10
-                    height: 32
-                    onClicked: win.setVal(editor.bank + "." + editor.pin, [
-                        {
-                            type: "tap",
-                            key: "q"
-                        },
-                        {
-                            type: "tap",
-                            key: "e"
-                        },
-                        {
-                            type: "hold",
-                            key: "h"
-                        },
-                        {
-                            type: "toggle",
-                            key: "l"
-                        },
-                        {
-                            type: "precision"
-                        },
-                        {
-                            type: "none"
-                        }
-                    ][index])
-                }
-            }
-        }
-        Note {
-            text: "Shift uses Q / E, horn holds H and lights toggle L. Change the key above to match your game."
         }
         Act {
             visible: alt.checked && !!win.p.alternate[editor.pin]

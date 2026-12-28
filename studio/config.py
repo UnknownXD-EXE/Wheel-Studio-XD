@@ -8,9 +8,7 @@ import re
 import tempfile
 from pathlib import Path
 
-MODES = (
-    "mouse stick keys_hold keys_tap keys_pwm zones rate cursor spring paddles split monitor".split()
-)
+MODES = "mouse stick keys_hold keys_tap keys_pwm keys_repeat zones rate cursor spring paddles split monitor".split()
 ACTIONS = "none hold tap toggle long double combo macro mouse scroll pad turbo layer system release mouse_hold pad_toggle alternate precision".split()
 SYSTEM = "pause recenter next_mode prev_mode next_profile prev_profile dz_down dz_up sens_down sens_up panic overlay".split()
 PINS = [f"D{i}" for i in range(5, 13)] + [f"B{i}" for i in range(9, 17)]
@@ -63,11 +61,11 @@ HOT = (
 ANGLES = [180, 270, 360, 450, 540, 720, 900, 1080, 1260, 1440, 1800, 2160]
 STICKS = ["LX", "RX", "LY", "RY"]
 PAD_MODES = {"stick", "rate", "spring", "paddles"}
-THEMES = ["dark", "neon", "glass", "minimal"]
+THEMES = ["dark", "neon", "glass", "minimal", "sunset", "forest", "redline", "graphite"]
 CARDS = ["Wheel", "Pedals", "Switches", "Output"]
 THEME = dict(
     preset="dark",
-    accent="#FF703D",
+    accent="#54E9CF",
     background="solid",
     media="",
     speed=1.0,
@@ -128,6 +126,7 @@ STEER = dict(
     tap_ms=30,
     return_taps=True,
     pwm_period_ms=60,
+    max_taps_hz=18,
     rate=1.2,
     zones=[
         dict(left=l, right=r, hz=h)
@@ -333,6 +332,7 @@ def normalize(raw):
         every=(1, 10000),
         tap_ms=(1, 500),
         pwm_period_ms=(20, 150),
+        max_taps_hz=(2, 25),
         rate=(0.01, 10),
     )
     check(s["mode"] != "keys_hold" or s["release"] < s["press"], "Release must be below press")
@@ -439,7 +439,11 @@ def save(path, data):
 
 def load(path):
     if not path.exists():
+        # New wheels use a linear DirectInput axis. Preserve the legacy
+        # Xbox defaults when filling missing fields in imported profiles.
         road = default()
+        road["backend"] = "vjoy"
+        road["steering"]["offset"] = 0
         for pin, kind, key in [
             ("D5", "tap", "q"),
             ("D6", "tap", "e"),
@@ -454,6 +458,15 @@ def load(path):
         try:
             data = read(file)
             items = library(data["profiles"])
+            # Upgrade only the unchanged 2.x appearance. Reading never writes
+            # the library, and choosing the old accent again remains possible.
+            if "appearanceVersion" not in data:
+                for profile in items:
+                    theme_data = profile["theme"]
+                    if dict(theme_data, accent=theme_data["accent"].lower()) == dict(
+                        THEME, accent="#ff703d"
+                    ):
+                        theme_data["accent"] = THEME["accent"]
             i = data["active"]
             check(type(i) == int and 0 <= i < len(items), "Bad active index")
             return items, i, "" if file == path else "Recovered backup. Review before saving."

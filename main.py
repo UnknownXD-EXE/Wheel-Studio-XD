@@ -22,7 +22,7 @@ def main(test_hook=None):
         QSystemTrayIcon,
     )
 
-    from studio import config, presets
+    from studio import __version__, config, presets
     from studio.recording import Recording
     from studio.runtime import Service
     from studio.session import Session, options
@@ -32,6 +32,7 @@ def main(test_hook=None):
     os.environ["QT_QUICK_CONTROLS_STYLE"] = "Fusion"
     app = QApplication(sys.argv)
     app.setApplicationName("Wheel Studio")
+    app.setApplicationVersion(__version__)
     base = Path(__file__).resolve().parent
     if testing:
         import tempfile
@@ -91,6 +92,12 @@ def main(test_hook=None):
 
             return ["Auto"] + sorted(p.device for p in list_ports.comports())
 
+        @Slot(result="QVariantList")
+        def games(self):
+            from studio.windows import running_targets
+
+            return [] if testing else running_targets()
+
         def dispatch(self, op, v):
             if op == "run":
                 self.run.stop(svc.send)
@@ -143,12 +150,17 @@ def main(test_hook=None):
                     v = [v[0], "Auto" if port == "AUTO" else port]
                 if op == "edit":
                     session.update(*v)
+                elif op == "wheelAxis":
+                    session.wheel_axis()
                 elif op == "mapPedal":
                     session.map_pedal(*v)
                 elif op in ("undo", "redo"):
                     session.history(op == "redo")
                 elif op == "preset":
-                    session.add(presets.create(v, session.items))
+                    name, keep = v if isinstance(v, list) else (v, False)
+                    session.add(
+                        presets.create(name, session.items, session.profile if keep else None)
+                    )
                 elif op == "clone":
                     p = session.profile.copy()
                     p.update(profile=v, match_exe="")
@@ -247,6 +259,7 @@ def main(test_hook=None):
                     "action",
                     "source",
                     "arm",
+                    "checkDriver",
                     "sim",
                     "resetSim",
                     "knob",

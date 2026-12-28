@@ -42,7 +42,7 @@ ComboBox {
     background: Rectangle {
         color: ctl.hovered ? win.edge : win.raised
         border.color: ctl.activeFocus ? win.accent : win.line
-        radius: 8
+        radius: 10
     }
     delegate: ItemDelegate {
         required property int index
@@ -61,9 +61,17 @@ ComboBox {
         highlighted: ctl.highlightedIndex === index
     }
     popup: Popup {
+        enter: Transition {
+            NumberAnimation {
+                property: "opacity"
+                from: 0
+                to: 1
+                duration: win.motion(115)
+            }
+        }
         y: ctl.height + 4
         width: Math.max(ctl.width, 164)
-        implicitHeight: Math.min(win.height - 140, 444, choices.contentHeight + 12)
+        implicitHeight: Math.min(win.height - 70, 522, choices.contentHeight + 12)
         margins: 10
         padding: 6
         contentItem: ListView {

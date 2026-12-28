@@ -7,6 +7,7 @@ Column {
     property var ports: backend.ports()
     property string requested: "Auto"
     property bool manual: false
+    property bool showExtras: true
     width: parent.width
     spacing: 12
     Row {
@@ -67,9 +68,11 @@ Column {
         }
     }
     Tag {
-        text: "XINPUT GAMEPAD"
+        visible: con.showExtras
+        text: "OPTIONAL GAMEPAD INPUT"
     }
     RowLayout {
+        visible: con.showExtras
         width: parent.width
         spacing: 8
         Pick {
@@ -92,6 +95,7 @@ Column {
         }
     }
     Note {
+        visible: con.showExtras
         text: "Left stick steers. RT accelerates and LT brakes. Push the right stick down for handbrake or up for clutch. Try the Gamepad preset in Profiles."
     }
     Note {

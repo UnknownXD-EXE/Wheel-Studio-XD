@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Themes.js" as Themes
 
 RowLayout {
     id: look
@@ -29,79 +30,110 @@ RowLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
         Heading {
-            text: "Theme"
+            text: "Choose your theme"
         }
         Note {
-            text: "Start with a preset, then adjust the colors and motion for this profile."
+            text: "Changes apply to this profile. Save to keep them."
         }
         Grid {
             width: parent.width
-            columns: 2
-            spacing: 9
+            columns: width > 720 ? 4 : width > 585 ? 3 : 2
+            spacing: 10
             Repeater {
                 model: win.opt.themes
-                Rectangle {
+                AbstractButton {
                     id: preset
                     objectName: "theme" + index
-                    property color hue: ["#FF703D", "#c5ff48", "#67cfff", "#225eb6"][index]
-                    width: (parent.width - 9) / 2
-                    height: 78
-                    radius: 10
-                    color: ["#15181e", "#211638", "#223750", "#e9eff5"][index]
-                    border.color: win.p.theme.preset === modelData ? hue : area.containsMouse ? win.muted : win.line
-                    border.width: win.p.theme.preset === modelData ? 2 : 1
-                    Row {
-                        x: 13
-                        y: 15
-                        spacing: 5
-                        Rectangle {
-                            width: 20
-                            height: 12
-                            color: preset.hue
-                            radius: 4
-                        }
-                        Rectangle {
-                            width: 38
-                            height: 12
-                            color: Qt.alpha(preset.hue, .4)
-                            radius: 4
-                        }
-                        Rectangle {
-                            width: 16
-                            height: 12
-                            color: Qt.alpha(preset.hue, .17)
-                            radius: 4
+                    property var colors: Themes.style(modelData)
+                    property bool active: win.p.theme.preset === modelData
+                    width: (parent.width - (parent.columns - 1) * parent.spacing) / parent.columns
+                    height: win.compact ? 80 : 104
+                    text: colors.name
+                    hoverEnabled: true
+                    padding: 0
+                    scale: pressed ? .96 : hovered ? 1.017 : 1
+                    Behavior on scale {
+                        NumberAnimation {
+                            duration: win.motion(150)
+                            easing.type: Easing.OutQuad
                         }
                     }
-                    Txt {
-                        text: win.friendly(modelData)
-                        x: 13
-                        y: 41
-                        font.weight: Font.DemiBold
-                        color: index === 3 ? "#182838" : "#f7f9ff"
+                    background: Rectangle {
+                        radius: 12
+                        color: preset.colors.panel
+                        border.width: preset.active ? 2 : 1
+                        border.color: preset.active || preset.hovered || preset.visualFocus ? preset.colors.accent : win.line
                     }
-                    Glyph {
-                        visible: win.p.theme.preset === modelData
-                        name: "check"
-                        tint: preset.hue
-                        x: parent.width - 32
-                        y: 38
+                    contentItem: Item {
+                        Canvas {
+                            x: 5
+                            y: 5
+                            width: parent.width - 10
+                            height: parent.height - 41
+                            onWidthChanged: requestPaint()
+                            onHeightChanged: requestPaint()
+                            onPaint: {
+                                var c = getContext("2d"), w = width, h = height, p = preset.colors;
+                                c.reset();
+                                c.beginPath();
+                                c.roundedRect(0, 0, w, h, 8, 8);
+                                c.clip();
+                                var sky = c.createLinearGradient(0, 0, 0, h * .86);
+                                for (var j = 0; j < 5; j++)
+                                    sky.addColorStop(j * .25, p.sky[j]);
+                                c.fillStyle = sky;
+                                c.fillRect(0, 0, w, h);
+                                c.fillStyle = p.sun;
+                                c.beginPath();
+                                c.arc(w * .71, h * .47, h * .19, 0, Math.PI * 2);
+                                c.fill();
+                                for (j = 0; j < 3; j++) {
+                                    c.fillStyle = p.ridge[j];
+                                    c.beginPath();
+                                    c.moveTo(0, h);
+                                    for (var i = 0; i <= 50; i++) {
+                                        var u = i / 50;
+                                        c.lineTo(w * u, h * (.59 + .12 * j + .063 * Math.sin(u * 29 + j * 14) + .032 * Math.cos(u * 84 + j * .5) - Math.abs(u - .5) * .5));
+                                    }
+                                    c.lineTo(w, h);
+                                    c.fill();
+                                }
+                            }
+                        }
+                        Rectangle {
+                            x: 12
+                            y: parent.height - 22
+                            width: 9
+                            height: 9
+                            radius: 5
+                            color: preset.colors.accent
+                        }
+                        Txt {
+                            x: 29
+                            y: parent.height - 35
+                            height: 34
+                            text: preset.text
+                            font.pixelSize: 13
+                            font.weight: Font.DemiBold
+                            color: modelData === "minimal" ? "#17263b" : "#f4f8ff"
+                        }
+                        Glyph {
+                            visible: preset.active
+                            name: "check"
+                            tint: preset.colors.accent
+                            x: parent.width - 29
+                            y: parent.height - 26
+                        }
                     }
-                    MouseArea {
-                        id: area
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            var t = Object.assign({}, win.p.theme);
-                            t.preset = modelData;
-                            t.accent = preset.hue.toString();
-                            win.setVal("theme", t);
-                        }
-                        Hint {
-                            visible: area.containsMouse
-                            text: "Apply " + modelData + " colors. Your background and dashboard order are kept."
-                        }
+                    onClicked: {
+                        var t = Object.assign({}, win.p.theme);
+                        t.preset = modelData;
+                        t.accent = colors.accent;
+                        win.setVal("theme", t);
+                    }
+                    Hint {
+                        visible: preset.hovered
+                        text: "Apply " + preset.text + " to the wheel, scenery and controls."
                     }
                 }
             }
@@ -181,7 +213,7 @@ RowLayout {
             text: "Button style"
         }
         Note {
-            text: "Select a switch to change how it looks on the dashboard."
+            text: "Select a switch to change how it looks on Drive."
         }
         RowLayout {
             width: parent.width
@@ -280,10 +312,10 @@ RowLayout {
             path: "theme.hud_opacity"
         }
         Heading {
-            text: "Dashboard order"
+            text: "Instrument layout"
         }
         Note {
-            text: "Drag one card onto another to swap their positions."
+            text: "Open Instruments on Drive to see these cards. Drag to swap positions."
         }
         Grid {
             columns: 2

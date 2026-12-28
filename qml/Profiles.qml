@@ -3,6 +3,9 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 RowLayout {
+    id: library
+    property int presetIndex: 0
+    property string presetName: win.opt.presets[presetIndex]
     spacing: win.gap
     Sheet {
         Layout.fillWidth: true
@@ -13,45 +16,60 @@ RowLayout {
         Note {
             text: "Select a profile to change its controls. Save keeps all profiles for your next session."
         }
-        Repeater {
+        Pick {
+            objectName: "profileLibrary"
+            width: parent.width
             model: win.info.names
-            Act {
-                width: parent.width
-                leftAlign: true
-                glyph: win.info.index === index ? "check" : "profile"
-                selected: win.info.index === index
-                text: modelData.length > 31 ? modelData.slice(0, 30) + "…" : modelData
-                hint: "Load " + modelData + " and release the previous controls."
-                onClicked: win.call("select", index)
-            }
+            labels: model
+            chosen: win.p.profile
+            onPicked: win.call("select", currentIndex)
         }
         Tag {
             text: "START FROM A PRESET"
         }
-        RowLayout {
+        Grid {
             width: parent.width
-            Pick {
-                id: preset
-                objectName: "preset"
-                Layout.fillWidth: true
-                implicitWidth: 100
+            columns: 4
+            spacing: 7
+            Repeater {
                 model: win.opt.presets
-                labels: model
-                chosen: model[0]
-                onPicked: function (v) {
-                    chosen = v;
+                Act {
+                    width: (parent.width - 21) / 4
+                    height: win.compact ? 36 : 42
+                    objectName: "preset" + index
+                    size: win.compact ? 12 : 13
+                    inset: 3
+                    selected: library.presetIndex === index
+                    text: modelData
+                    hint: win.opt.descriptions[index]
+                    onClicked: library.presetIndex = index
                 }
-            }
-            Act {
-                objectName: "newPreset"
-                text: "Create"
-                glyph: "plus"
-                primary: true
-                onClicked: win.call("preset", preset.chosen)
             }
         }
         Note {
-            text: win.opt.descriptions[preset.currentIndex] || ""
+            text: win.opt.descriptions[library.presetIndex]
+            color: win.ink
+        }
+        RowLayout {
+            width: parent.width
+            Toggle {
+                id: keep
+                text: "Keep calibration"
+                checked: true
+                enabled: library.presetName !== "Gamepad"
+                hint: "Copy the wheel and pedal calibration for matching input channels. The preset supplies its own rotation range and actions."
+            }
+            Item {
+                Layout.fillWidth: true
+            }
+            Act {
+                objectName: "newPreset"
+                text: "Create profile"
+                glyph: "plus"
+                primary: true
+                onClicked: if (win.call("preset", [library.presetName, keep.checked]))
+                    win.tell("Created " + win.p.profile + ". Choose its game and save.")
+            }
         }
         Tag {
             text: "COPY CURRENT PROFILE"
@@ -156,7 +174,7 @@ RowLayout {
             }
         }
         Note {
-            text: win.friendly(win.s.mode) + "    /    " + win.s.angle + "°    /    " + Object.keys(win.p.buttons).filter(function (k) {
+            text: win.steeringName + "    /    " + win.s.angle + "°    /    " + Object.keys(win.p.buttons).filter(function (k) {
                 return win.p.buttons[k].type !== "none";
             }).length + " switches"
             color: win.accent
@@ -173,14 +191,14 @@ RowLayout {
             text: win.info.warnings.length ? win.info.warnings.join("\n") : "No shortcut or input conflicts detected."
         }
         Note {
-            text: win.info.needsPad ? "Virtual controller required   /   " + win.friendly(win.p.backend) : "This profile works without a virtual controller."
+            text: win.info.needsPad ? "Output driver    ·    " + win.friendly(win.p.backend) : "This profile works without a virtual driver."
         }
         Tag {
             text: "CURRENT WINDOW"
         }
         Txt {
             width: parent.width
-            text: win.f.exe || "Unknown"
+            text: win.f.exe || "No active game"
             color: win.accent
         }
         Act {

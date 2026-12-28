@@ -1,7 +1,13 @@
 [Setup]
 AppId={{E6199BBC-965D-4B23-9135-9161A7F8AAC2}
 AppName=Wheel Studio
-AppVersion=2.1.0
+AppVersion=3.0.0
+VersionInfoVersion=3.0.0.0
+VersionInfoProductName=Wheel Studio
+AppPublisher=UnknownXD-EXE
+AppPublisherURL=https://github.com/UnknownXD-EXE/HomeMade-Sim-Racing-Control-App
+AppSupportURL=https://github.com/UnknownXD-EXE/HomeMade-Sim-Racing-Control-App/issues
+AppUpdatesURL=https://github.com/UnknownXD-EXE/HomeMade-Sim-Racing-Control-App/releases/latest
 DefaultDirName={localappdata}\Programs\Wheel Studio
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible

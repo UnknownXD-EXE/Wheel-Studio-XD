@@ -63,6 +63,13 @@ class Session:
         obj[int(parts[-1]) if isinstance(obj, list) else parts[-1]] = value
         self.replace(raw)
 
+    def wheel_axis(self):
+        """Switch older Xbox profiles to a linear wheel axis in one undo step."""
+        p = copy.deepcopy(self.profile)
+        p["backend"] = "vjoy"
+        p["steering"].update(mode="stick", offset=0)
+        self.replace(p)
+
     def map_pedal(self, slot, mode):
         """Retain the requested channel when possible, or find a compatible free one."""
         p = self.profile
@@ -123,7 +130,7 @@ class Session:
         self.dirty = True
 
     def save(self):
-        cfg.save(self.path, dict(profiles=self.items, active=self.index))
+        cfg.save(self.path, dict(profiles=self.items, active=self.index, appearanceVersion=3))
         self.dirty = False
 
     def info(self):

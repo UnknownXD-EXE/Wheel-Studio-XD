@@ -42,7 +42,7 @@ def permitted(p, exe):
 
 
 def worker(items, index, commands, frames, stop, flags, testing):
-    from .windows import Hotkeys, Native, c, foreground, installed, recover
+    from .windows import Hotkeys, Native, c, foreground, installed, recover, wheel_issue
 
     frames.cancel_join_thread()
     parent = mp.parent_process()
@@ -70,6 +70,7 @@ def worker(items, index, commands, frames, stop, flags, testing):
     auto = True
     capturing = False
     driver = installed()
+    wheel_status = "" if testing else wheel_issue()
 
     def notify(a):
         nonlocal overlay, revision
@@ -157,7 +158,7 @@ def worker(items, index, commands, frames, stop, flags, testing):
                     if parent and not parent.is_alive():
                         break
                     last_focus = now
-                    window, exe = foreground()
+                    window, exe = (None, "") if testing else foreground()
                     if not simulator and auto and window != hwnd and not capturing:
                         i = matching(items, index, exe)
                         if i != index:
@@ -255,6 +256,9 @@ def worker(items, index, commands, frames, stop, flags, testing):
                             revision += 1
                     elif op == "select":
                         select(v)
+                    elif op == "checkDriver" and not testing and not live:
+                        driver = installed()
+                        wheel_status = wheel_issue()
                     elif op == "source":
                         disarm()
                         close_port("Switching source")
@@ -276,7 +280,11 @@ def worker(items, index, commands, frames, stop, flags, testing):
                         disarm()
                         issue = ""
                         if v and not simulator and not testing and not capturing and auto:
-                            if e.p["focus_only"] and not e.p["match_exe"]:
+                            if e.p["backend"] == "vjoy" and needs_pad(e.p):
+                                wheel_status = wheel_issue()
+                            if e.p["backend"] == "vjoy" and needs_pad(e.p) and wheel_status:
+                                issue = wheel_status
+                            elif e.p["focus_only"] and not e.p["match_exe"]:
                                 issue = "Set a game .exe under Profiles before arming."
                             elif not e.online:
                                 issue = "Connect an input device first."
@@ -375,6 +383,7 @@ def worker(items, index, commands, frames, stop, flags, testing):
                         status=status,
                         firmware=firmware,
                         controller=controller is not None,
+                        requested=requested,
                         sim=simulator,
                         precision=e.precision,
                         inputX=e.position
@@ -391,6 +400,7 @@ def worker(items, index, commands, frames, stop, flags, testing):
                         ),
                         hot=", ".join(hot.errors),
                         driver=driver,
+                        wheelIssue=wheel_status,
                         exe=exe,
                         angle=e.angle,
                         count=e.count,

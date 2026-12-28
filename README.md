@@ -1,8 +1,8 @@
 <h1 align="center"><img src="docs/wordmark.svg" alt="Wheel Studio — Sim racing controls for Windows" width="100%"></h1>
 
 <p align="center">
-  Turn a DIY Arduino wheel or an XInput gamepad into controls for Windows racing games.<br>
-  <strong>Try the simulator with just your keyboard.</strong>
+  Connect a homemade steering wheel, calibrate your pedals and set up a profile for each game.<br>
+  <strong>Test the wheel with your mouse or keyboard before you plug anything in.</strong>
 </p>
 
 <p align="center">
@@ -20,22 +20,24 @@
 
 <p align="center">
   <a href="https://github.com/UnknownXD-EXE/HomeMade-Sim-Racing-Control-App/actions/workflows/windows.yml"><img src="https://github.com/UnknownXD-EXE/HomeMade-Sim-Racing-Control-App/actions/workflows/windows.yml/badge.svg?branch=main" alt="Windows and Arduino checks"></a>
-  <a href="https://github.com/UnknownXD-EXE/HomeMade-Sim-Racing-Control-App/releases/latest"><img src="https://img.shields.io/github/v/release/UnknownXD-EXE/HomeMade-Sim-Racing-Control-App?label=release&amp;color=ff703d" alt="Latest version"></a>
+  <a href="https://github.com/UnknownXD-EXE/HomeMade-Sim-Racing-Control-App/releases/latest"><img src="https://img.shields.io/github/v/release/UnknownXD-EXE/HomeMade-Sim-Racing-Control-App?label=release&amp;color=34c7b4" alt="Latest version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-39bf90" alt="MIT license"></a>
 </p>
 
-![Simulator driving the live wheel, throttle, brake, clutch, handbrake and switch panel](docs/drive.gif)
+![Wheel Studio 3 showing a steering wheel, moving road, four pedal meters and live switch assignments](docs/drive.gif)
 
-<p align="center"><a href="docs/dashboard.png">Static dashboard</a> &nbsp;·&nbsp; <a href="#first-drive">First drive</a> &nbsp;·&nbsp; <a href="#choose-your-rig">Choose your rig</a> &nbsp;·&nbsp; <a href="docs/guide.md#troubleshooting">Troubleshooting</a></p>
+<p align="center"><a href="docs/dashboard.png">Drive screenshot</a> &nbsp;·&nbsp; <a href="#first-drive">First drive</a> &nbsp;·&nbsp; <a href="#choose-your-rig">Choose your rig</a> &nbsp;·&nbsp; <a href="docs/guide.md#troubleshooting">Troubleshooting</a></p>
 
 ## First drive
 
-1. **Download** the [installer](https://github.com/UnknownXD-EXE/HomeMade-Sim-Racing-Control-App/releases/latest/download/WheelStudioSetup.exe) for a Start menu shortcut, or [run the portable EXE](https://github.com/UnknownXD-EXE/HomeMade-Sim-Racing-Control-App/releases/latest/download/WheelStudio.exe) directly. Both are Windows x64 builds. Neither requires Python.
-2. **Open Dashboard → Practice.** Use <kbd>A</kbd> <kbd>D</kbd> to steer, <kbd>W</kbd> for throttle, <kbd>S</kbd> for brake, <kbd>C</kbd> for clutch and <kbd>Space</kbd> for the handbrake. Press <kbd>Esc</kbd> to return to neutral.
-3. **Create a profile** for your game. Choose a preset, select the game’s executable and save with <kbd>Ctrl</kbd> + <kbd>S</kbd>. Check the inputs in preview before arming.
+1. **Open Wheel Studio** with the [Windows installer](https://github.com/UnknownXD-EXE/HomeMade-Sim-Racing-Control-App/releases/latest/download/WheelStudioSetup.exe) or [portable EXE](https://github.com/UnknownXD-EXE/HomeMade-Sim-Racing-Control-App/releases/latest/download/WheelStudio.exe). Both run on Windows x64 without Python.
+2. **Try Drive → Practice.** Steer with <kbd>A</kbd> and <kbd>D</kbd>. Use <kbd>W</kbd> for throttle, <kbd>S</kbd> for brake, <kbd>C</kbd> for clutch and <kbd>Space</kbd> for the handbrake. <kbd>Esc</kbd> returns the controls to neutral.
+3. **Connect your wheel.** Upload the [sketch](firmware/WheelStudio/WheelStudio.ino), close Serial Monitor and choose **USB wheel** on Drive. Click **Calibrate** and record full left, full right and center.
+4. **Choose how to steer.** Use **Wheel axis** for [vJoy](docs/guide.md#drivers), **Mouse steering** for games with mouse input, or **Variable-rate taps** for keys. Choose a running game or browse to its executable. Save with <kbd>Ctrl</kbd> + <kbd>S</kbd>.
+5. **Check the preview.** Confirm the wheel moves in the right direction. Click **Enable game input**, switch to your game and bind steering and pedals in its controls menu.
 
 > [!IMPORTANT]
-> Wheel Studio starts in preview. **F7 releases all outputs and pauses.** Use F8 to resume and F9 to center an encoder wheel. Closing the window normally keeps the app in the system tray.
+> Wheel Studio starts in preview. **F7 releases all outputs and pauses.** F8 resumes and F9 centers an encoder wheel. Keep focus protection enabled. Closing the window normally keeps the app in the system tray.
 
 ## Choose your rig
 
@@ -52,13 +54,23 @@
 | Steering | Switches | Pedals |
 |:---|:---|:---|
 | [![Steering setup and response curve](docs/steering.png)](docs/steering.png) | [![Switch mapping editor](docs/switches.png)](docs/switches.png) | [![Lever calibration and travel](docs/pedals.png)](docs/pedals.png) |
-| **12 modes** with adjustable response, smoothing and 180°–2160° travel. | **19 actions** including layers, sequences, double taps and precision steering. | **7 mappings** with calibration, idle noise tests and combined axes. |
+| **13 modes** with adjustable response, smoothing and 180°–2160° travel. | **19 actions** including layers, sequences, double taps and precision steering. | **7 mappings** with calibration, idle noise tests and combined axes. |
 
-- **Eight presets** cover GT, rally, truck, keyboard, mouse, twin paddles, gamepad and classic wheels. [Compare presets](docs/guide.md#pick-a-starting-profile)
-- **Record and replay** up to two minutes of inputs. Revisit a run at ¼× to 2× speed or export a CSV from Diagnostics.
-- **See inputs in-game** with the click-through F6 HUD. Set the corner, opacity, accent color and motion preferences in Appearance.
+- **Eight presets** cover GT, rally, truck, keyboard, mouse, twin paddles, gamepad and classic wheels. Keep calibration on matching inputs when starting a new profile. [Compare presets](docs/guide.md#pick-a-starting-profile)
+- **Record and replay** up to two minutes of inputs. Revisit a run at ¼× to 2× speed or export a CSV from Telemetry.
+- **See inputs in-game** with the click-through F6 HUD. Set the corner, opacity, accent color and motion preferences in Themes.
 
-Keyboard and mouse mappings work without a virtual controller. Xbox 360 and vJoy output require [separate drivers](docs/guide.md#drivers). The Windows builds are unsigned. [SHA-256 checksums](https://github.com/UnknownXD-EXE/HomeMade-Sim-Racing-Control-App/releases/latest/download/SHA256SUMS.txt) are available for each release.
+## Make it yours
+
+Pick **Alpine dusk**, Night race, Glacier, Daylight, Sunset, Evergreen, Redline or Graphite. Each changes the landscape, wheel trim and controls. Choose your own accent, set an image or video background, and adjust motion or turn it off.
+
+| [![Eight live color presets](docs/themes.png)](docs/themes.png) | [![Profile and game setup](docs/profiles.png)](docs/profiles.png) |
+|:---:|:---:|
+| Themes and button styles | Profiles and game matching |
+
+**New in 3.0** · The Drive screen brings USB, steering and game selection together. Open **Instruments** for the configurable four-panel view. [Read the release notes](docs/release.md)
+
+Keyboard and mouse mappings work without a virtual driver. Xbox 360 and vJoy output require [separate drivers](docs/guide.md#drivers). The Windows builds are unsigned. [SHA-256 checksums](https://github.com/UnknownXD-EXE/HomeMade-Sim-Racing-Control-App/releases/latest/download/SHA256SUMS.txt) are available for each release.
 
 <details>
 <summary><strong>Build from source</strong></summary>

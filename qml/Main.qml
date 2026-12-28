@@ -2,12 +2,13 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import "Help.js" as H
+import "Themes.js" as Themes
 
 ApplicationWindow {
     id: win
     objectName: "studio"
-    width: Math.min(1380, Screen.desktopAvailableWidth - 30)
-    height: Math.min(900, Screen.desktopAvailableHeight - 54)
+    width: Math.min(1440, Screen.desktopAvailableWidth - 30)
+    height: Math.min(920, Screen.desktopAvailableHeight - 54)
     minimumWidth: 960
     minimumHeight: 600
     title: "Wheel Studio"
@@ -20,17 +21,32 @@ ApplicationWindow {
             sim: true
         })
     property bool light: p.theme.preset === "minimal"
-    property bool neon: p.theme.preset === "neon"
+    property var styleSet: Themes.style(p.theme.preset)
     property bool glass: p.theme.preset === "glass"
     property bool compact: width < 1150 || height < 740
     property color accent: p.theme.accent
-    property color ink: light ? "#142136" : "#f2f3f5"
-    property color muted: light ? "#475c73" : "#a1a7b3"
-    property color base: light ? "#edf1f5" : neon ? "#0b0816" : "#0b0d11"
-    property color card: light ? "#ffffff" : neon ? "#ef191529" : glass ? "#b41b2938" : p.theme.background === "solid" ? "#15181e" : "#e415181e"
-    property color raised: light ? "#edf2f7" : neon ? "#29203f" : "#22262e"
-    property color line: light ? "#d9e1eb" : neon ? "#3c3153" : "#2a2e37"
-    property color edge: light ? "#c9d5e0" : neon ? "#453960" : "#393e48"
+    property color ink: light ? "#142136" : "#f5f9ff"
+    property color muted: light ? "#475c73" : "#a2b3c9"
+    property color base: styleSet.base
+    property color card: Qt.alpha(styleSet.panel, light ? 1 : glass ? .78 : p.theme.background === "solid" ? 1 : .92)
+    property color raised: styleSet.raised
+    property color line: styleSet.line
+    property color edge: styleSet.edge
+    Behavior on base {
+        ColorAnimation {
+            duration: win.motion(210)
+        }
+    }
+    Behavior on accent {
+        ColorAnimation {
+            duration: win.motion(200)
+        }
+    }
+    Behavior on card {
+        ColorAnimation {
+            duration: win.motion(210)
+        }
+    }
     property color red: light ? "#c12938" : "#ff626b"
     property color amber: light ? "#955400" : "#ffbd73"
     property color blue: light ? "#226ac2" : "#66b5ff"
@@ -74,7 +90,7 @@ ApplicationWindow {
     property var icons: ["home", "pin", "wheel", "pedals", "profile", "paint", "pulse", "settings", "help"]
     property var pedalNames: ["Handbrake", "Throttle", "Brake", "Clutch"]
     property int page: 0
-    property int pedalSlot: 0
+    property int pedalSlot: 1
     property int guideStep: 0
     property string selectedPin: "D7"
     property var sim: [0, 0, 0, 0, 0, 0]
@@ -186,14 +202,15 @@ ApplicationWindow {
     function simVal(i, v) {
         if (!sandbox)
             return;
+        var a = demo ? neutral() : sim.slice();
         demo = false;
-        var a = sim.slice();
         a[i] = Math.round(v);
         sendSim(a);
     }
     function pinSim(i, on) {
+        var mask = demo ? 0 : sim[1];
         if (f.sim)
-            simVal(1, on ? sim[1] | (1 << i) : sim[1] & ~(1 << i));
+            simVal(1, on ? mask | (1 << i) : mask & ~(1 << i));
     }
     function stopDemo() {
         if (demo) {
@@ -220,7 +237,7 @@ ApplicationWindow {
     function profileName(i) {
         return info.names[i];
     }
-    function bindingFor(k) {
+    function bindingFor(k, alternate) {
         if (s.mode === "paddles" && k === s.left_pin)
             return "Steer left";
         if (s.mode === "paddles" && k === s.right_pin)
@@ -228,7 +245,7 @@ ApplicationWindow {
         for (var a of opt.system)
             if (p.system[a].pin === k)
                 return H.system[a][0];
-        var b = p.buttons[k];
+        var b = (alternate && p.alternate[k]) || p.buttons[k];
         if (!b || b.type === "none")
             return "Unassigned";
         if (b.type === "precision")
@@ -240,7 +257,7 @@ ApplicationWindow {
         return ["tap", "hold", "long", "double", "turbo", "toggle"].indexOf(b.type) >= 0 ? friendly(b.key) : H.actions[b.type][0];
     }
     function buttonHint(k) {
-        return k + "  ·  " + bindingFor(k) + ". " + (f.sim ? "Hold to simulate. " : "") + "Edit on Pins & buttons.";
+        return k + "  ·  " + bindingFor(k) + ". " + (f.sim ? "Hold to simulate. " : "") + "Edit in Buttons.";
     }
     Timer {
         running: win.demo && win.visible && win.f.sim && !win.f.paused
@@ -322,159 +339,317 @@ ApplicationWindow {
     Wizard {
         id: wizard
     }
+    property bool detailed: false
+    function axisName(key) {
+        var axes = {
+            LX: "X",
+            LY: "Y",
+            LT: "Z",
+            RX: "Rx",
+            RY: "Ry",
+            RT: "Rz"
+        };
+        return p.backend === "vjoy" && axes[key] ? "vJoy " + axes[key] : H.name(key);
+    }
+    property var steeringChoices: p.backend === "xbox" ? opt.modes.map(function (k) {
+        return k === "stick" ? "direct_wheel" : k;
+    }).concat(["stick"]) : opt.modes
+    function chooseMode(key) {
+        if (key === "direct_wheel") {
+            if (call("wheelAxis"))
+                tell("Wheel axis selected. All virtual axes and buttons now use vJoy.");
+        } else
+            setVal("steering.mode", key);
+    }
+    function modeName(key) {
+        if (key === "direct_wheel")
+            return "Wheel axis · vJoy";
+        return key === "stick" ? (p.backend === "xbox" ? "Xbox stick" : "Wheel axis · " + axisName(s.axis)) : H.name(key);
+    }
+    property string steeringName: modeName(s.mode)
+    property string sourceName: f.sim ? "Simulator" : f.controller ? "Gamepad" : "USB wheel"
+    property string stateLine: failed ? fault : f.paused ? "Paused • Resume to continue" : dropout ? "Test dropout • Restore in Telemetry" : f.issue || (f.replay ? "Replay • Preview only" : f.sim ? "Preview only" : !f.online ? f.status || "Connecting…" : !f.live ? sourceName + " connected • Preview only" : !f.gate ? "Waiting for " + p.match_exe : "Sending to " + f.exe)
+    property int navHeight: compact ? 56 : 73
+    property int footHeight: compact ? 52 : 66
+    property bool narrow: width < 1190
+    property int inset: compact ? 14 : Math.min(40, Math.round(width * .023))
     Rectangle {
-        id: nav
-        width: win.compact ? 178 : 209
-        height: parent.height
-        color: win.light ? "#fafbfc" : Qt.darker(win.card, 1.23)
+        id: top
+        height: win.navHeight
+        width: parent.width
+        color: win.light ? "#ffffff" : Qt.alpha(win.base, .96)
         Rectangle {
-            width: 1
-            height: parent.height
-            anchors.right: parent.right
+            height: 1
+            anchors.bottom: parent.bottom
+            width: parent.width
             color: win.line
         }
-        Column {
+        RowLayout {
             anchors.fill: parent
-            anchors.margins: win.compact ? 10 : 14
-            spacing: win.compact ? 2 : 4
+            anchors.leftMargin: win.inset
+            anchors.rightMargin: win.inset
+            spacing: win.narrow ? 6 : 14
             Row {
-                height: win.compact ? 52 : 76
-                spacing: 10
-                leftPadding: 5
-                topPadding: 8
-                Rectangle {
-                    width: 34
-                    height: 34
-                    color: "transparent"
-                    Glyph {
-                        anchors.centerIn: parent
-                        name: "logo"
-                        width: 34
-                        height: 34
-                        tint: win.accent
-                    }
+                spacing: 8
+                Glyph {
+                    name: "logo"
+                    width: 32
+                    height: 32
+                    tint: win.accent
                 }
                 Txt {
                     text: "Wheel Studio"
-                    height: 34
-                    font.pixelSize: win.compact ? 17 : 20
-                    font.bold: true
-                    font.letterSpacing: -.45
+                    font.pixelSize: 19
+                    font.weight: Font.Bold
+                    font.letterSpacing: -.6
+                    height: 32
+                    visible: !win.narrow
                 }
             }
-            Repeater {
-                model: win.pages
-                Column {
-                    width: parent.width
-                    spacing: 4
-                    Item {
-                        width: parent.width
-                        visible: index === 0 || index === 4 || index === 7
-                        height: index === 0 ? 22 : win.compact ? 20 : 32
-                        Tag {
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: 4
-                            x: 11
-                            text: index === 0 ? "DRIVE" : index === 4 ? "WORKSPACE" : "SYSTEM"
-                            font.pixelSize: 10
+            Item {
+                Layout.fillWidth: true
+            }
+            Row {
+                id: nav
+                height: top.height
+                spacing: win.narrow ? 0 : 4
+                Repeater {
+                    model: [0, 2, 3, 1, 4, 6]
+                    AbstractButton {
+                        id: tab
+                        objectName: "page" + modelData
+                        height: win.navHeight
+                        width: label.implicitWidth + (win.narrow ? 21 : 32)
+                        hoverEnabled: true
+                        text: win.pages[modelData]
+                        Accessible.name: text
+                        onClicked: {
+                            if (modelData === 0)
+                                win.detailed = false;
+                            win.page = modelData;
+                        }
+                        background: Rectangle {
+                            color: tab.hovered || tab.visualFocus ? Qt.alpha(win.accent, .06) : "transparent"
+                            Rectangle {
+                                anchors.bottom: parent.bottom
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                height: 3
+                                radius: 2
+                                color: win.accent
+                                width: win.page === modelData ? parent.width - 16 : 0
+                                Behavior on width {
+                                    NumberAnimation {
+                                        duration: win.motion(265)
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
+                            }
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: win.motion(125)
+                                }
+                            }
+                        }
+                        contentItem: Txt {
+                            id: label
+                            text: tab.text
+                            horizontalAlignment: Text.AlignHCenter
+                            font.pixelSize: win.narrow ? 13 : 14
+                            font.weight: Font.DemiBold
+                            color: win.page === modelData ? win.accent : tab.hovered ? win.ink : win.muted
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: win.motion(145)
+                                }
+                            }
                         }
                     }
-                    Act {
-                        objectName: "page" + index
-                        width: parent.width
-                        height: win.compact ? 34 : 42
-                        glyph: win.icons[index]
-                        text: modelData
-                        leftAlign: true
-                        inset: 10
-                        quiet: true
-                        selected: win.page === index
-                        size: win.compact ? 12 : 14
-                        hint: H.descriptions[index]
-                        onClicked: win.page = index
-                    }
                 }
             }
-        }
-        Column {
-            width: parent.width - 28
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 16
-            spacing: 9
-            Tag {
-                text: "ACTIVE PROFILE"
-                x: 5
+            Item {
+                Layout.fillWidth: true
             }
             Pick {
                 objectName: "profileSelect"
-                width: parent.width
+                Layout.preferredWidth: win.narrow ? 115 : 156
+                implicitWidth: 100
+                implicitHeight: 36
                 model: win.info.names
                 labels: win.info.names
                 chosen: win.p.profile
-                hint: "Switch controls and theme together. Edit profiles on the Profiles page."
+                hint: "Active profile. Create or edit one in Profiles."
                 onPicked: win.call("select", currentIndex)
             }
-            Act {
-                width: parent.width
-                text: "Release all" + win.key("panic")
-                glyph: "stop"
-                danger: true
-                hint: H.system.panic[1]
-                onClicked: win.act("panic")
+            Row {
+                spacing: 2
+                Repeater {
+                    model: [5, 7, 8]
+                    Act {
+                        objectName: "page" + modelData
+                        inset: 8
+                        glyph: win.icons[modelData]
+                        quiet: true
+                        text: modelData === 5 ? "Themes" : ""
+                        selected: win.page === modelData
+                        hint: win.pages[modelData]
+                        onClicked: win.page = modelData
+                    }
+                }
             }
         }
     }
     ColumnLayout {
         anchors {
-            left: nav.right
+            top: top.bottom
+            bottom: foot.top
+            left: parent.left
             right: parent.right
-            top: parent.top
-            bottom: parent.bottom
-            leftMargin: win.pad
-            rightMargin: win.pad
-            topMargin: win.compact ? 12 : 20
-            bottomMargin: 12
+            leftMargin: win.inset
+            rightMargin: win.inset
+            topMargin: win.compact ? 12 : 21
+            bottomMargin: win.compact ? 12 : 21
         }
-        spacing: win.compact ? 10 : 15
+        spacing: win.compact ? 9 : 15
         RowLayout {
+            visible: win.page !== 0 || win.detailed
             Layout.fillWidth: true
-            spacing: 8
+            spacing: 10
+            Act {
+                glyph: "back"
+                hint: "Back to Drive"
+                quiet: true
+                onClicked: {
+                    win.detailed = false;
+                    win.page = 0;
+                }
+            }
             Txt {
-                text: win.pages[win.page]
-                font.pixelSize: win.compact ? 23 : 28
+                text: win.page === 0 ? "Instruments" : win.pages[win.page]
+                font.pixelSize: win.compact ? 21 : 27
                 font.bold: true
-                font.letterSpacing: -.65
+                font.letterSpacing: -.6
+            }
+            Txt {
+                visible: !win.compact
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.leftMargin: 7
+                text: H.descriptions[win.page]
+                font.pixelSize: 13
+                color: win.muted
+            }
+            Item {
+                Layout.fillWidth: true
+                visible: win.compact
             }
             Act {
-                text: win.status
-                glyph: "dot"
-                selected: true
-                tint: win.statusColor
-                hint: "Open hardware settings. " + (win.f.live ? "Real outputs are armed." : "You are testing without sending keys to Windows.")
-                onClicked: win.connectPage()
+                glyph: "help"
+                text: "Help"
+                quiet: true
+                onClicked: help.open()
+            }
+        }
+        Loader {
+            id: content
+            objectName: "pageLoader"
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumHeight: 0
+            source: win.page === 0 && !win.detailed ? "Drive.qml" : win.sources[win.page] + ".qml"
+            transform: Translate {
+                id: slide
+            }
+            onLoaded: entrance.restart()
+            ParallelAnimation {
+                id: entrance
+                NumberAnimation {
+                    target: content
+                    property: "opacity"
+                    from: .1
+                    to: 1
+                    duration: win.motion(190)
+                }
+                NumberAnimation {
+                    target: slide
+                    property: "y"
+                    from: 13
+                    to: 0
+                    duration: win.motion(275)
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
+    }
+    Rectangle {
+        id: foot
+        anchors.bottom: parent.bottom
+        width: parent.width
+        height: win.footHeight
+        color: win.light ? "#ffffff" : Qt.alpha(win.base, .97)
+        Rectangle {
+            width: parent.width
+            height: 1
+            color: win.line
+        }
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: win.inset
+            anchors.rightMargin: win.inset
+            spacing: win.compact ? 5 : 9
+            Rectangle {
+                width: 8
+                height: 8
+                radius: 4
+                color: win.statusColor
+            }
+            Txt {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 35
+                text: win.stateLine
+                font.pixelSize: 13
+                color: win.fault || win.f.issue ? win.amber : win.muted
+                HoverHandler {
+                    id: stateHover
+                }
+                Hint {
+                    visible: stateHover.hovered
+                    text: win.stateLine
+                }
+            }
+            Act {
+                visible: !!win.f.recording || !!win.f.replay
+                danger: true
+                glyph: "stop"
+                text: ((win.f.recording ? win.f.duration : win.f.playhead) / 1000).toFixed(1) + "s"
+                onClicked: win.call("run", "stop")
             }
             Act {
                 objectName: "pause"
                 glyph: win.f.paused ? "play" : "pause"
                 text: win.f.paused ? "Resume" : "Pause"
+                selected: !!win.f.paused
                 hint: H.system.pause[1] + win.key("pause")
                 onClicked: win.act("pause")
             }
             Act {
+                glyph: "center"
+                text: win.narrow ? "Center" : "Center" + win.key("recenter")
+                hint: H.system.recenter[1]
+                onClicked: win.act("recenter")
+            }
+            Act {
                 glyph: "hud"
+                text: win.narrow ? "" : "HUD"
                 selected: !!win.f.overlay
-                text: win.compact ? "" : "HUD"
                 hint: H.system.overlay[1] + win.key("overlay")
                 onClicked: win.act("overlay")
             }
             Rectangle {
                 width: 1
-                height: 22
-                color: win.line
-                Layout.leftMargin: 3
-                Layout.rightMargin: 3
+                height: 21
+                color: win.edge
+                Layout.leftMargin: 4
+                Layout.rightMargin: 4
             }
             Act {
                 objectName: "undo"
@@ -496,115 +671,23 @@ ApplicationWindow {
             }
             Act {
                 objectName: "save"
-                text: win.info.dirty && !win.compact ? "Save changes" : "Save"
+                text: win.info.dirty ? "Save changes" : "Save"
                 glyph: "save"
-                primary: true
+                primary: win.info.dirty
                 onClicked: win.call("save")
-            }
-        }
-        Rectangle {
-            property string label: win.fault || win.f.issue || (win.f.paused ? "Outputs paused. Choose Resume to start again." : win.dropout ? "Serial dropout is on. Restore it in Diagnostics." : "")
-            visible: !!label
-            Layout.fillWidth: true
-            Layout.preferredHeight: 38
-            radius: 8
-            color: Qt.alpha(win.amber, .12)
-            Txt {
-                anchors.fill: parent
-                anchors.leftMargin: 12
-                anchors.rightMargin: 12
-                text: parent.label
-                color: win.amber
-                font.pixelSize: 13
-            }
-        }
-        Loader {
-            id: content
-            objectName: "pageLoader"
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.minimumHeight: 0
-            source: win.sources[win.page] + ".qml"
-            transform: Translate {
-                id: slide
-            }
-            onLoaded: entrance.restart()
-            ParallelAnimation {
-                id: entrance
-                NumberAnimation {
-                    target: content
-                    property: "opacity"
-                    from: .2
-                    to: 1
-                    duration: win.motion(164)
-                }
-                NumberAnimation {
-                    target: slide
-                    property: "y"
-                    from: 10
-                    to: 0
-                    duration: win.motion(220)
-                    easing.type: Easing.OutCubic
-                }
-            }
-        }
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
-            Rectangle {
-                width: 7
-                height: 7
-                radius: 4
-                color: win.statusColor
-            }
-            Txt {
-                text: win.f.live ? (win.f.gate ? "Sending to " + win.f.exe : "Waiting for " + win.p.match_exe) : "Preview only"
-                color: win.muted
-                font.pixelSize: 12
-                Layout.maximumWidth: 220
-            }
-            Txt {
-                text: "  /  " + win.friendly(win.s.mode) + "   " + (win.f.down && win.f.down.length ? "•   " + win.f.down.join(" + ") : "")
-                font.pixelSize: 12
-                color: win.muted
-                Layout.fillWidth: true
-            }
-            Txt {
-                visible: !!win.f.recording || !!win.f.replay
-                text: win.f.recording ? "●   REC   " + (win.f.duration / 1000).toFixed(1) + " s" : "Replay   " + (win.f.playhead / 1000).toFixed(1) + " s"
-                font.pixelSize: 12
-                color: win.f.recording ? win.red : win.ink
-            }
-            Act {
-                visible: !!win.f.recording || !!win.f.replay
-                text: "Stop"
-                glyph: "stop"
-                height: 26
-                danger: true
-                onClicked: win.call("run", "stop")
             }
             Act {
                 visible: !!win.f.live
                 danger: true
                 text: "Disarm"
-                height: 26
                 onClicked: win.call("arm", false)
             }
             Act {
-                glyph: "center"
-                text: "Center" + win.key("recenter")
-                quiet: true
-                height: 27
-                hint: H.system.recenter[1]
-                onClicked: win.act("recenter")
-            }
-            Act {
-                glyph: "help"
-                text: "Help"
-                quiet: true
-                height: 27
-                hint: "Read instructions for this page and see global shortcuts."
-                onClicked: help.open()
+                text: "Release all" + win.key("panic")
+                glyph: "stop"
+                danger: true
+                hint: H.system.panic[1]
+                onClicked: win.act("panic")
             }
         }
     }
@@ -636,7 +719,7 @@ ApplicationWindow {
                 color: win.accent
             }
             Note {
-                text: ["Drag the wheel left or right. Drag a pedal bar to test an analog reading. Hold a switch to test its action. Run the demo for automatic movement. Use Setup guide to connect real hardware.", "Choose a pin, choose an action, then select a key or capture one. Hold the test button in Simulator. A Studio shortcut assigned directly to a pin takes priority.", "Pick a mode that your game supports. Set the total wheel travel, then calibrate or use the test slider. Hover any setting to see an explanation. The test lane shows the mapped response.", "Choose the lever and its input. Calibrate by recording released and fully pressed. Click sends one tap. Hold stays down. Analog sends an axis to a virtual controller.", "Duplicate Road to start a game profile. Choose the game executable and save. Profiles that match the foreground game can switch automatically while USB is connected.", "Try a preset or choose a local background. Set switch labels, icons and colors. Drag the four dashboard cards into a different order. Save to keep your choices.", "Lost counts invalid encoder transitions. Rejected counts jumps over 400. Frequent reversals near rest suggest contact bounce. Drop serial lets you test the one-second safety timeout.", "Connect a board before arming outputs. Select the Xbox or vJoy driver only if your bindings need a gamepad. Keep focus protection on. Re-arm after reconnecting.", "Pick the simulator for a safe practice run or plug in your flashed board. You can leave the guide and return at any point."][win.page]
+                text: ["Drag the wheel left or right. Drag a pedal bar to test an analog reading. Hold a switch to test its action. Run the demo for automatic movement. Use Setup guide to connect real hardware.", "Choose a pin, choose an action, then select a key or capture one. Hold the test button in Simulator. A Studio shortcut assigned directly to a pin takes priority.", "Pick a mode that your game supports. Set the total wheel travel, then calibrate or use the test slider. Hover any setting to see an explanation. The graph shows the mapped response.", "Choose the lever and its input. Calibrate by recording released and fully pressed. Click sends one tap. Hold stays down. Analog sends travel to a game axis.", "Duplicate Road to start a game profile. Choose the game executable and save. Profiles that match the foreground game can switch automatically while USB is connected.", "Try a preset or choose a local background. Set switch labels, icons and colors. Drag the four instrument panels into a different order. Save to keep your choices.", "Lost counts invalid encoder transitions. Rejected counts jumps over 400. Frequent reversals near rest suggest contact bounce. Drop serial lets you test the one-second safety timeout.", "Connect a board before arming outputs. Select vJoy for a wheel axis, or choose mouse or keyboard steering without a driver. Keep focus protection on. Re-arm after reconnecting.", "Pick the simulator for a safe practice run or plug in your flashed board. You can leave the guide and return at any point."][win.page]
             }
             Heading {
                 text: "Global shortcuts"
@@ -737,12 +820,21 @@ ApplicationWindow {
     Panel {
         parent: Overlay.overlay
         visible: !!win.notice
+        onVisibleChanged: if (visible)
+            toastIn.restart()
+        NumberAnimation on opacity {
+            id: toastIn
+            from: 0
+            to: 1
+            duration: win.motion(160)
+            running: false
+        }
         width: Math.min(640, toastLabel.implicitWidth + 48)
         height: Math.max(46, toastLabel.contentHeight + 20)
         border.color: win.accent
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 46
+        anchors.bottomMargin: win.footHeight + 15
         z: 150
         Txt {
             id: toastLabel

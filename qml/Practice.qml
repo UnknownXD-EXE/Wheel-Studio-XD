@@ -119,7 +119,7 @@ Popup {
             }
             Row {
                 spacing: 24
-                Wheel {
+                RaceWheel {
                     width: 202
                     height: 202
                     degrees: win.f.angle || 0
