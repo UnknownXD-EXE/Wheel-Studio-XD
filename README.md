@@ -39,6 +39,8 @@
 > [!IMPORTANT]
 > Wheel Studio starts in preview. **F7 releases all outputs and pauses.** F8 resumes and F9 centers an encoder wheel. Keep focus protection enabled. Closing the window normally keeps the app in the system tray.
 
+[Wheel moves in preview but the game ignores it? Check the steering and pedal bindings.](docs/guide.md#troubleshooting)
+
 ## Choose your rig
 
 | What you have | Where to start |

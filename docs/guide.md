@@ -85,7 +85,7 @@ Run from the project root with the virtual environment active.
 
 | Phase | Commands | Expected checks |
 |---|---|---|
-| 1 · Core | `python -m unittest discover -v` then `python console.py --demo` then `python console.py` | Twelve modes print. Type `24 4 1000 0 0 0` and press Enter. Expect 90°, D7 holding H and one Space pulse. Type `mute`, wait one second and check that held keys clear. Type `live`, `recenter`, then `quit`. Compile both boards as below. |
+| 1 · Core | `python -m unittest discover -v` then `python console.py --demo` then `python console.py` | All 13 steering modes print. Type `24 4 1000 0 0 0` and press Enter. Expect 90°, D7 holding H and one Space pulse. Type `mute`, wait one second and check that held keys clear. Type `live`, `recenter`, then `quit`. Compile both boards as below. |
 | 2 · Controls | `python main.py` | Drag the wheel and all four analog bars. Hold D7 on Drive. Change D7 to a combo, test the layer, search for shiftleft, capture a key. Duplicate a profile. Adjust axis offset without moving the wheel. Try every steering and lever mode. |
 | 3 · Themes | `python main.py` | Choose a preset, local image or video, test gradients and particles, skin D7, swap instrument panels in Themes, save and reopen. F6 shows the HUD. Close to tray, restore and exit. |
 | 4 · Integration | `python main.py --smoke` then `python main.py` then `.\build.cmd` | Smoke exits 0 after visiting all nine pages. Try both wizards. Check Telemetry → Drop serial and clear it. Perform the hardware checklist below. Build tests the single executable in simulator mode. |
@@ -163,7 +163,7 @@ The range is the total sweep, one of 12 ranges from 180° through 2160°. Counts
 | stick | The selected wheel axis (default vJoy X, internally LX) is exactly zero at center. Nonzero output starts at the configured offset plus scaled travel over the remaining range. Start at zero, then use F10/F11 to find the smallest offset that responds to one click. Center zeros the axis. |
 | keys_hold | Press left or right at the selected effective counts or degrees, release at the lower threshold. Effective travel includes the curve and smoothing. Center releases steering. |
 | keys_tap | Every N raw counts beyond the greater of center band or threshold creates a tap. Return taps are optional. Uses unfiltered steps so detents stay countable. Center cancels the bounded backlog of 128 taps. |
-| keys_repeat | Variable-rate taps. Starts at 2 taps per second at the threshold and accelerates toward the selected maximum (2–25 per second). Tap duration is capped at 75% of the shortest cycle. Full lock holds the key. Center and reversal release the previous key immediately. |
+| keys_repeat | Variable-rate taps. The rate interpolates from 2 taps per second at center to the selected maximum (2–25 per second). The press threshold suppresses taps near center. Tap duration is capped at 75% of the shortest cycle. Full lock holds the key. Center and reversal release the previous key immediately. |
 | keys_pwm | Duty follows curved magnitude. Period range 20–150 ms, default 60 ms. Center releases. Full lock continuously holds. |
 | zones | Three equal bands of mapped magnitude. Set each pair of keys and rate. Pulse length is capped at 70% of the interval. Center stops pulses. |
 | rate | Deflection integrates into the selected steering axis. The accumulator stays where it is when released. Center zeros the accumulator and axis. |
@@ -202,7 +202,10 @@ Disconnect, one second without valid telemetry or a missing heartbeat on a previ
 
 | Symptom | What to check |
 |---|---|
-| A wheel moves in preview but the game ignores it | Check the actual game process in Profiles, arm the outputs, focus the game and return to center. Make sure the game accepts the chosen output method. |
+| The wheel moves on Drive but the game ignores it | Verify **USB wheel**, check the .exe under **Choose game** and confirm **Enable game input**. Focus the game and center the wheel with F9. If you changed a mapping, enable game input again. |
+| The game asks for a steering binding | Use **Wheel axis** and turn the physical wheel left and right while the game listens for the axis. With default settings the game should see vJoy device 1, X axis. For mouse steering, enable the game's mouse steering option. For key modes, bind the same left and right keys in both apps. |
+| The wheel turns the wrong way | Open **Steering → Setup** and try **Invert wheel**. If the preview turns correctly and only the game is reversed, check the game's axis inversion. |
+| Pedals move in preview but do nothing in the game | Road starts with the throttle, brake and clutch in Monitor only. Select each pedal in **Pedals** and choose **Use axis** or the suggested key. Calibrate and save before enabling input again. |
 | The serial connection stays offline | Close Serial Monitor. Check the selected COM port, upload the matching sketch and look for the HELLO banner in Telemetry. Leave the optional expander disabled unless connected. |
 | Wheel axis is unavailable | Check vJoy device 1 and close other mappers using it. Choose **Settings → Connection → Check driver again**. Mouse and keyboard profiles can run without the driver. |
 | Small turns produce no movement | Check the center deadzone in Steering and the deadzone in the game. Use F10 and F11 to tune the virtual axis offset. |
