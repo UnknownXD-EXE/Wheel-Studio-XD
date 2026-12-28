@@ -1,63 +1,169 @@
 import QtQuick
-import QtQuick.Controls
-import QtQuick.Layouts
+
+// The wheel face is cached. Only its transform moves on incoming frames.
 Item {
-    id:dial
-    property real degrees:0
-    property bool simple:width<105
-    property color hue:win.accent
-    Item {
-        anchors.centerIn:parent;width:Math.min(parent.width,parent.height);height:width
-        rotation:dial.degrees
-        Behavior on rotation {SmoothedAnimation {velocity:-1;duration:48/win.speed;reversingMode:SmoothedAnimation.Immediate}}
-        Canvas {
-            anchors.fill:parent
-            property color bright:dial.hue
-            onBrightChanged:requestPaint()
-            onPaint:{
-                var c=getContext("2d")
-                c.reset();c.scale(width/320,height/320);c.translate(160,160)
-                function arc(r,tint,w,a,b){c.strokeStyle=tint;c.lineWidth=w;c.beginPath();c.arc(0,0,r,a===undefined?0:a,b===undefined?Math.PI*2:b);c.stroke()}
-                function disk(r,tint){c.fillStyle=tint;c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fill()}
-                function metal(a,b,d){
-                    var grad=c.createLinearGradient(-40,-120,40,130)
-                    grad.addColorStop(0,a);grad.addColorStop(.48,b);grad.addColorStop(1,d)
-                    return grad
+    id: wheel
+    property real degrees: 0
+    property color accent: win.accent
+    onAccentChanged: face.requestPaint()
+    Canvas {
+        id: face
+        width: 660
+        scale: Math.min(parent.width, parent.height) / width
+        height: width
+        anchors.centerIn: parent
+        smooth: true
+        antialiasing: true
+        rotation: wheel.degrees
+        Behavior on rotation {
+            NumberAnimation {
+                duration: win.motion(48)
+                easing.type: Easing.OutQuad
+            }
+        }
+        onPaint: {
+            var c = getContext("2d");
+            c.reset();
+            c.scale(2.2, 2.2);
+            c.translate(150, 150);
+            var pi = Math.PI, accent = wheel.accent;
+            function metal(x, y, a, b, colors) {
+                var g = c.createLinearGradient(x, y, a, b);
+                for (var j = 0; j < colors.length; j++)
+                    g.addColorStop(j / (colors.length - 1), colors[j]);
+                return g;
+            }
+            function finish(fill, stroke, w) {
+                if (fill) {
+                    c.fillStyle = fill;
+                    c.fill();
                 }
-                function bolt(x,y){c.save();c.translate(x,y);disk(4.4,"#0b0e14");arc(3.3,"#46505e",1);disk(1.9,"#8791a2");c.restore()}
-                arc(137,"#080b10",40)
-                arc(138,metal("#616a77","#242a33","#4d5765"),35)
-                arc(137,metal("#3d4654","#1c222b","#252d39"),31)
-                arc(149,"#646e7f",1.2,-2.85,-.32)
-                arc(125,"#101319",3)
-                for(var i=0;i<92;i++){var a=i*Math.PI*2/92;arc(129,"#777f8a",1.35,a,a+.036)}
-                for(var side of [-1,1]){
-                    c.save();c.scale(side,1)
-                    arc(137,"#10141b",39,-.43,.42)
-                    arc(137,metal("#343d4b","#1f2630","#111820"),35,-.42,.41)
-                    for(i=0;i<9;i++)arc(138,"#47515d",13,-.36+i*.087,-.352+i*.087)
-                    c.restore()
+                if (stroke) {
+                    c.lineWidth = w || 1;
+                    c.strokeStyle = stroke;
+                    c.stroke();
                 }
-                arc(138,bright,36,-1.618,-1.524)
-                for(i=0;i<3;i++){
-                    c.save();c.rotate([-.06,Math.PI+.06,Math.PI*.5][i])
-                    c.beginPath();c.moveTo(16,-37);c.lineTo(112,-25);c.quadraticCurveTo(135,-25,135,0)
-                    c.lineTo(127,27);c.lineTo(25,33);c.closePath()
-                    c.fillStyle=metal("#657080","#333d4a","#12171d");c.fill()
-                    c.lineWidth=1.6;c.strokeStyle="#525e70";c.stroke()
-                    c.beginPath();c.roundedRect(56,-12,58,24,10,10);c.fillStyle="#10151e";c.fill()
-                    if(i<2){
-                        for(var j=0;j<3;j++){
-                            c.beginPath();c.roundedRect(63+j*17,-7,12,14,3,3);c.fillStyle=j===1?bright:"#384451";c.fill()
-                        }
-                    }else{c.fillStyle="#414d59";c.fillRect(65,-1.5,38,3)}
-                    c.restore()
+            }
+            function disc(x, y, r, fill, edge, w) {
+                c.beginPath();
+                c.arc(x, y, r, 0, pi * 2);
+                finish(fill, edge, w);
+            }
+            function rect(x, y, w, h, r, fill, edge) {
+                c.beginPath();
+                c.roundedRect(x, y, w, h, r, r);
+                finish(fill, edge);
+            }
+            function arc(r, a, b, col, w) {
+                c.beginPath();
+                c.arc(0, 0, r, a * pi / 180, b * pi / 180);
+                finish(null, col, w);
+            }
+            function bolt(x, y, r) {
+                disc(x, y, r + 1, "#06070a");
+                disc(x, y, r, metal(x, y - r, x, y + r, ["#f1f5fc", "#525a68", "#878e9a"]));
+                disc(x, y, r * .54, "#16191e");
+            }
+            var dark = metal(0, -125, 0, 124, ["#565c66", "#1c2027", "#080a0e", "#292e36"]);
+            for (var side of [-1, 1]) {
+                c.save();
+                c.scale(side, 1);
+                rect(73, -85, 26, 117, 10, "#08090b");
+                rect(74, -87, 24, 115, 9, dark, "#707682");
+                rect(79, -75, 14, 89, 5, "#17191f");
+                rect(82, -60, 8, 2, 1, "#d8dfeb");
+                if (side === 1)
+                    rect(85, -63, 2, 8, 1, "#d8dfeb");
+                c.restore();
+            }
+            // Raised rim with a stitched inner seam, thumb grips and center stripe.
+            disc(0, 3, 129, null, "#060709", 36);
+            disc(0, 0, 129, null, metal(-40, -146, 30, 146, ["#939aa6", "#2a2e36", "#16191e", "#50555d"]), 35);
+            disc(0, 0, 129, null, dark, 32);
+            disc(0, 0, 128, null, metal(0, -140, 0, 130, ["#33363b", "#14161c", "#141518", "#24262d"]), 25);
+            disc(0, 0, 114, null, "#090b0f", 3);
+            for (var k = 0; k < 360; k += 3)
+                arc(115.5, k, k + 1.8, "#71747a", .95);
+            for (var a of [-36, 144]) {
+                arc(129, a, a + 72, "#090b0f", 36);
+                arc(129, a + 1, a + 71, dark, 35);
+                arc(129, a + 1, a + 71, "#1b1e23", 27);
+                for (k = 0; k < 6; k++) {
+                    var r = 118 + k * 4.4;
+                    for (var m = 0; m < 30; m++) {
+                        var rad = (a + 2 + m * 2.29 + k % 2) * pi / 180;
+                        disc(Math.cos(rad) * r, Math.sin(rad) * r, 1, "#080a0c");
+                    }
                 }
-                disk(59,"#080c11");arc(56,"#53606d",2);disk(52,metal("#303947","#1a202a","#141820"))
-                arc(39,"#0e1219",3);arc(34,"#49525f",1)
-                for(i=0;i<6;i++){a=i*Math.PI/3+Math.PI/6;bolt(47*Math.cos(a),47*Math.sin(a))}
-                c.beginPath();c.moveTo(-18,-9);c.lineTo(-10,10);c.lineTo(0,-9);c.lineTo(9,10);c.lineTo(18,-9)
-                c.lineWidth=5.4;c.strokeStyle=bright;c.lineJoin="round";c.lineCap="round";c.stroke()
+            }
+            arc(129, 264, 276, "#06080b", 36);
+            arc(129, 265, 275, accent, 35);
+            arc(144, 265, 275, "#ffffff80", 2);
+            // Milled face plate and cut-outs.
+            function plate() {
+                c.beginPath();
+                c.moveTo(-103, -29);
+                c.bezierCurveTo(-80, -33, -45, -21, -32, -32);
+                c.quadraticCurveTo(0, -61, 32, -32);
+                c.bezierCurveTo(45, -21, 80, -33, 103, -29);
+                c.quadraticCurveTo(123, -25, 114, 17);
+                c.bezierCurveTo(111, 33, 75, 24, 48, 43);
+                c.bezierCurveTo(28, 58, 30, 109, 19, 115);
+                c.quadraticCurveTo(0, 121, -19, 115);
+                c.bezierCurveTo(-30, 109, -28, 58, -48, 43);
+                c.bezierCurveTo(-75, 24, -111, 33, -114, 17);
+                c.quadraticCurveTo(-123, -25, -103, -29);
+                c.closePath();
+            }
+            c.save();
+            c.translate(0, 4);
+            plate();
+            finish("#07080b", "#080a0e", 4);
+            c.restore();
+            plate();
+            finish(metal(-18, -32, 12, 120, ["#5a616d", "#232832", "#414650", "#14171c", "#353942"]), "#838b98", 1.2);
+            c.beginPath();
+            c.moveTo(-13, 59);
+            c.bezierCurveTo(-13, 48, 13, 48, 13, 59);
+            c.lineTo(7, 99);
+            c.bezierCurveTo(6, 105, -6, 105, -7, 99);
+            c.closePath();
+            finish("#090b10", "#616773", 1.4);
+            for (side of [-1, 1]) {
+                c.save();
+                c.scale(side, 1);
+                rect(45, -20, 62, 40, 13, "#0a0c10", "#737985");
+                rect(47, -18, 58, 36, 12, "#1a1e25");
+                for (var i = 0; i < 2; i++) {
+                    var x = 62 + i * 27;
+                    disc(x, 1, 11, "#07090c", "#464b53");
+                    var col = i === 1 ? accent : (side === 1 ? "#58c5fe" : "#f4c65d");
+                    disc(x, 0, 8.2, col);
+                    disc(x, -1, 6, "#21252a");
+                    rect(x - 3, -2, 6, 1.5, .5, "#e2e7ef");
+                    if (i === 1)
+                        rect(x - .75, -4, 1.5, 6, .5, "#e2e7ef");
+                }
+                bolt(101, 23, 2.7);
+                bolt(16, 105, 2.7);
+                c.restore();
+            }
+            disc(0, 1, 46, "#07090e");
+            disc(0, 0, 44, metal(0, -43, 0, 43, ["#9299a2", "#282c32", "#575e68"]));
+            disc(0, 0, 42, "#1b2027", "#0d1015", 2);
+            for (i = 0; i < 6; i++)
+                bolt(36 * Math.sin(i * pi / 3), 36 * Math.cos(i * pi / 3), 3.2);
+            disc(0, 0, 29, "#050608", "#555d68", 1.5);
+            disc(0, 0, 25, dark, "#12141a", 1.4);
+            for (i = -1; i <= 1; i++) {
+                x = i * 9;
+                c.beginPath();
+                c.moveTo(x, -9);
+                c.lineTo(x + 6, -9);
+                c.lineTo(x, 9);
+                c.lineTo(x - 6, 9);
+                c.closePath();
+                finish(i === -1 ? "#f6f7fa" : accent);
             }
         }
     }

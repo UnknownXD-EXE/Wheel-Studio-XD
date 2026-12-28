@@ -1,23 +1,46 @@
-# Wheel Studio
+# Wheel Studio 2.1
 
-**Arduino steering wheel, pedals, handbrake and buttons for Windows games.** Use an Uno or classic Nano with a rotary encoder, or explore the built-in simulator without hardware.
+[![Windows and AVR checks](https://github.com/UnknownXD-EXE/HomeMade-Sim-Racing-Control-App/actions/workflows/windows.yml/badge.svg)](https://github.com/UnknownXD-EXE/HomeMade-Sim-Racing-Control-App/actions/workflows/windows.yml)
 
-![Wheel Studio dashboard showing steering angle, pedal travel, switches and output](docs/dashboard.png)
+Turn an Arduino wheel or XInput controller into steering, pedals and switches for Windows games. Preview every mapping in the simulator before enabling real game input.
 
-## Quick start
+![Wheel Studio with an animated wheel, segmented pedal meters, switches and live telemetry](docs/dashboard.png)
 
-1. Install 64-bit Python 3.12 or 3.13 on Windows. Clone this repository or extract its source ZIP.
-2. Run **setup.cmd**, then **launch.cmd** from the repository root.
-3. Select **Run demo** to try the simulator. Use **Setup guide** to connect the board and calibrate the controls.
+## First drive
 
-The app starts in preview mode. **F7** releases inputs and pauses. **F8** toggles pause. **F9** sets the current position as straight ahead. Closing the window normally leaves the app in the system tray.
+1. Use **WheelStudio.exe** from a Windows build, or install 64-bit Python 3.12 or 3.13 and run **setup.cmd** followed by **launch.cmd**.
+2. Click **Run demo** to watch the instruments. Try **Practice** for keyboard driving. Use A/D to steer, W/S for throttle and brake, C for clutch, Space for handbrake, and Q/E/H/P for D5–D8. Esc returns to neutral.
+3. In **Profiles**, create a preset. Set the game executable, check the mappings, then save with Ctrl+S. Ctrl+Z and Ctrl+Y undo and redo profile edits outside text fields.
+4. Follow **Setup guide** for an Arduino or choose **Settings → Use gamepad** for XInput. Verify readings in preview before arming. F7 releases outputs and pauses, F8 toggles pause, and F9 centers the encoder. The window normally closes to the tray.
 
-## Features
+### Pick a starting profile
 
-- Eight steering modes with keyboard, mouse, Xbox 360 and optional vJoy output.
-- Four analog inputs, configurable button actions, macros and per-game profiles.
-- Calibration wizards, live monitoring, a floating HUD and automatic serial reconnection.
-- A separate input process with a one-second serial timeout and focus protection.
+| Preset | Controls |
+|---|---|
+| GT sprint | 540° stick steering, analog pedals, Q/E shifts and P for pit limiter |
+| Rally | 720° steering and an analog handbrake |
+| Truck | 1800° travel, custom curve, indicators and range switch |
+| Keyboard | Proportional A/D and W/S for games with digital controls |
+| Mouse | Relative mouse steering and a hold-to-look switch |
+| Twin paddles | Hold D5 or D6 to steer with adjustable return speed |
+| Gamepad | Left stick steers with A/D, triggers drive W/S, no virtual driver needed |
+| Classic | A3 steering potentiometer, throttle and brake on opposite halves of LY |
+
+New installations start with Road. D5/D6 tap Q/E, D7 holds H, D8 reduces steering sensitivity, D9 toggles L, D10 holds Space, D11 taps C and D12 holds Left Shift. Confirm each mapping in your game. Creating a preset keeps your other profiles. Back up your profile library before opening it with an older release, which may reject new fields.
+
+### Test, tune and replay
+
+- **Steering** offers 12 methods and lock ranges from 180° to 2160°. Choose encoder or potentiometer input, then calibrate. Under Response, try a power, S-shaped or three-point custom curve. Use the two-second idle noise test at center to suggest a deadzone. Apply the suggestion only after checking the reading.
+- **Pedals & levers** supports idle tests, inversion, deadzone, saturation, smoothing and response tuning per channel. Drag the simulator bars to test each input through its calibration range. When choosing an analog mode, the editor picks a free axis or pairs a combined pedal with its opposite direction.
+- **Pins & buttons** offers 19 actions. Use Detect pin to select the next physical press. Right-click a dashboard switch to edit it. Review conflicts under Profiles. Shortcuts assigned to a pin take priority.
+- **Record** captures up to two minutes or 8,000 preview frames in memory. Diagnostics can export a numeric CSV or replay the last run in Simulator at ¼× to 2×. Recording again replaces the run. Replay evaluates sampled input against current mappings and ignores Studio commands from switches. Brief events between GUI frames can be missed. Use it to compare tuning changes.
+- **Appearance** has four themes, custom accents, local media, switch styling, dashboard card order, reduced motion and a configurable corner and opacity for the click-through F6 HUD.
+
+### XInput
+
+Select controller slot 1–4 in Settings. The left stick overrides the steering sensor. It has a fixed center with an inner deadzone of 4096 units. RT and LT feed A1 and A2. Right stick down feeds A0 and up feeds A3. In order, D5–D12 map A, B, X, Y, LB, RB, Back, Start. B9–B14 map the two stick clicks and D-pad up, down, left and right. A game may also read the physical pad directly.
+
+Wheel Studio blocks virtual Xbox output while XInput is the source to avoid feedback. Choose Gamepad for keyboard control or configure vJoy. Reconnects require manual re-arming. The simulator and Practice never arm native output.
 
 [Wiring and firmware](#wiring-and-firmware) · [Controls](#controls-and-assumptions) · [Drivers](#drivers) · [Build](#build-and-project-layout) · [License](LICENSE)
 
@@ -56,7 +79,7 @@ Run from the project root with the virtual environment active.
 
 | Phase | Commands | Expected checks |
 |---|---|---|
-| 1 · Core | `python -m unittest discover -v` then `python console.py --demo` then `python console.py` | Eight modes print. Type `24 4 1000 0 0 0` and press Enter. Expect 90°, D7 holding H and one Space pulse. Type `mute`, wait one second and check that held keys clear. Type `live`, `recenter`, then `quit`. Compile both boards as below. |
+| 1 · Core | `python -m unittest discover -v` then `python console.py --demo` then `python console.py` | Twelve modes print. Type `24 4 1000 0 0 0` and press Enter. Expect 90°, D7 holding H and one Space pulse. Type `mute`, wait one second and check that held keys clear. Type `live`, `recenter`, then `quit`. Compile both boards as below. |
 | 2 · Controls | `python main.py` | Drag the wheel and all four analog bars. Hold D7 on the dashboard. Change D7 to a combo, test the layer, search for shiftleft, capture a key. Duplicate a profile. Adjust stick offset without moving the wheel. Try every steering and lever mode. |
 | 3 · Appearance | `python main.py` | Choose a preset, local image or video, test gradients and particles, skin D7, swap dashboard cards in Appearance, save and reopen. F6 shows the HUD. Close to tray, restore and exit. |
 | 4 · Integration | `python main.py --smoke` then `python main.py` then `.\build.cmd` | Smoke exits 0 after visiting all nine pages. Try both wizards. Check Diagnostics → Drop serial and clear it. Perform the hardware checklist below. Build tests the single executable in simulator mode. |
@@ -75,6 +98,10 @@ Use a 5 V ATmega328P Uno or classic Nano, 16 MHz. Disconnect power before wiring
 | A1, A2, A3 | Optional throttle, brake and clutch wipers, wired in the same way. |
 | D13 | Onboard LED. D0 and D1 are reserved for serial. |
 
+For an absolute steering wheel, use a potentiometer on a free analog channel instead of D2/D3. Choose that channel in Steering, disable its pedal action and calibrate the two stops and physical center. Classic uses A3. A potentiometer keeps its measured center. F9 cannot move that center.
+
+**Optional extra switches.** With a PCF8574 at address 0x20, connect SDA to A4, SCL to A5 and share ground. Use a module with suitable power and I²C pull-ups for the board. Wire P0–P7 switches to ground. Set `WHEEL_EXPANDER` to 1 in the sketch before upload for B9–B16. Leave it at 0 without the module. The expanded build waits for the device and reports a fault if it stops responding. Both builds retain the original serial protocol.
+
 Open firmware/WheelStudio/WheelStudio.ino in Arduino IDE. Install Arduino AVR Boards, select the correct board, processor and COM port, then Upload. On older Nano boards choose the matching old bootloader option. Close Serial Monitor before connecting Wheel Studio. Alternatively, compile with Arduino CLI.
 
 ```powershell
@@ -85,10 +112,10 @@ arduino-cli compile --fqbn arduino:avr:nano firmware/WheelStudio
 
 Timer1 samples the two encoder bits every 500 μs and accepts transitions after three identical samples. The signed wire value wraps modulo 65536. The PC unwraps it and rejects steps larger than 400 counts. An invalid two-bit transition increments Lost. Neither this statistic nor a jump detector can measure every missed physical step. Fast rotation can outrun the stable-state filter. Buttons and SW have 15 ms debounce. Timer1 is reserved. Unconnected analog channels can float. Leave their mappings off and connect unused analog inputs to GND when appropriate.
 
-**Protocol** • 115200 baud, 8N1, ASCII lines terminated by LF or CRLF. A resetting board announces `HELLO wheelstudio 1.1`. PING requests another banner and refreshed readings. Position, Btn and analog channels refresh at least every 250 ms under normal load. Position is sent on change at up to 500 Hz. Btn is an unsigned decimal mask. The parser accepts 16 bits. B9–B16 use bits 8–15 from an extended sender or simulator. The stock board has eight switches.
+**Protocol** • 115200 baud, 8N1, ASCII lines terminated by LF or CRLF. A resetting board announces `HELLO wheelstudio 2.0`. PING requests another banner and refreshed readings. Position, Btn and analog channels refresh at least every 250 ms under normal load. Position is sent on change at up to 500 Hz. Btn is an unsigned decimal mask. The parser accepts 16 bits. B9–B16 use bits 8–15 from an extended sender or simulator. The default firmware uses eight switches.
 
 ```text
-HELLO wheelstudio 1.1
+HELLO wheelstudio 2.0
 Position: -20
 Btn: 132
 Analog: 0 732
@@ -103,7 +130,7 @@ Hand mirrors A0 for older consumers. Press is an SW edge. The firmware accepts P
 
 1. In Settings, enter the exact COM port or Auto, then Connect USB. Auto opens USB serial candidates and sends PING. Choose a specific port if other hardware is connected. A reset during USB open is normal. Confirm the banner in Diagnostics and check D13. No handshake means no outputs.
 2. Center the wheel. In Steering → Calibrate select the **known total physical sweep** before recording full left, full right and straight. The wizard estimates counts per turn as 360 × absolute count span / degrees and infers inversion. A 240-count sweep over 900° gives 96 counts per turn and 120 counts to one lock. Center must be within 12% of the span from the midpoint. The reference is relative. Center after every startup or physical slip.
-3. Under Handbrake & Pedals, select a channel and Calibrate. Record released then fully engaged. Example readings 12 and 1003 become the raw limits. Direction is inferred. Reverse only if needed. Repeat for pedals. Wizards and key capture disarm real outputs.
+3. Under Pedals & levers, select a channel and Calibrate. Record released then fully engaged. Example readings 12 and 1003 become the raw limits. Direction is inferred. Reverse only if needed. Repeat for pedals. Wizards and key capture disarm real outputs.
 4. In Profiles, set the actual process basename including .exe, for example BusSimulator.exe. Save. Hardware mode switches to a matching profile when its window gains focus. When no match is found the current profile stays selected. Keep focus-only enabled. Disabling it permits output to other applications.
 5. Check bindings in preview. In Settings choose the desired backend, then Arm outputs and confirm. Focus the game, center the wheel and press F9. Verify a held key releases on Alt+Tab, pause, panic and unplug. Reconnect is automatic. Re-arm manually after a disconnect, reset or output fault. Steering waits for center or F9 after focus changes. Release and press physical buttons again. A lever that was already raised on arrival must return below release before a new hold.
 6. Test the matching process names with two profiles. Ensure the foreground label and active profile agree. If an elevated game ignores input, prefer running both normally. Settings → Application → Restart as admin prompts through Windows UAC and starts in simulator mode.
@@ -122,26 +149,31 @@ Settings → Shortcuts supports every system action, a physical pin and a Window
 
 ### Steering
 
-The range is the total sweep, 270°, 540° or 900°. Counts at one lock equal counts per turn × sweep / 720. The center band is removed before rescaling. Sensitivity scales travel before the curve exponent. Smoothing uses exponential time constants. The test lane shows normalized demand, including rate accumulation. Test in preview before arming. The dashboard angle is the measured relative angle, even beyond configured lock.
+The range is the total sweep, one of 12 ranges from 180° through 2160°. Counts at one lock equal counts per turn × sweep / 720. The center band is removed before rescaling. Sensitivity scales travel before the curve exponent. Smoothing uses exponential time constants. The test lane shows normalized demand, including rate accumulation. Test in preview before arming. The dashboard angle is the measured relative angle, even beyond configured lock.
 
 | Mode | Mapping and recenter |
 |---|---|
 | mouse | Relative integer moves, default 30 px/count. Pending motion decays with 25 ms tau and retains fractional carry. Clamp the target with Lock px, or use 0 for no additional pixel clamp. At center command, unwind sends the opposite of the net dispatched pixels while active. Disable unwind to discard the reference. In-game acceleration or clipping can break the correspondence. |
-| stick | LX is exactly zero at center. Nonzero output starts at the configured offset plus scaled travel over the remaining range. Start at 8000, then use F10/F11 to find the smallest value that responds to one click. Center zeros LX. |
+| stick | The selected stick axis (default LX) is exactly zero at center. Nonzero output starts at the configured offset plus scaled travel over the remaining range. Start at 8000, then use F10/F11 to find the smallest value that responds to one click. Center zeros the axis. |
 | keys_hold | Press left or right at the selected effective counts or degrees, release at the lower threshold. Effective travel includes the curve and smoothing. Center releases steering. |
 | keys_tap | Every N raw counts beyond the greater of center band or threshold creates a tap. Return taps are optional. Uses unfiltered steps so detents stay countable. Center cancels the bounded backlog of 128 taps. |
 | keys_pwm | Duty follows curved magnitude. Period range 20–150 ms, default 60 ms. Center releases. Full lock continuously holds. |
 | zones | Three equal bands of mapped magnitude. Set each pair of keys and rate. Pulse length is capped at 70% of the interval. Center stops pulses. |
-| rate | Deflection integrates into LX position. The accumulator stays where it is when released. Center zeros the accumulator and LX. |
+| rate | Deflection integrates into the selected stick position. The accumulator stays where it is when released. Center zeros the accumulator and axis. |
 | cursor | Absolute primary-screen X with Y at midpoint. Center places the cursor in the middle when active. |
+| spring | Limit stick travel per second and independently set how fast it returns when released. |
+| paddles | Hold either assigned switch to steer. Both held means return to center. Clear normal actions on the two switches for steering only. |
+| split | Send left and right deflection to LT and RT respectively. Both triggers must be free. |
+| monitor | Show wheel travel without game steering. Other mappings stay active. |
 
 Switching profiles or using next/previous mode releases prior outputs and establishes a fresh reference. A direct mode selection from Steering preserves the current measured angle. Only explicit recenter unwinds mouse motion. Focus loss, pause and panic never inject corrective pointer moves.
 
 ### Analog inputs and buttons
 
-- The newest reading per channel wins each tick. First observation seeds the digital state without sending a key. Click fires once on a rising engagement, optionally again at release. Legacy both-ends uses the top threshold and a separate bottom end, default 10%. Hold uses the normal engage/release thresholds. Analog maps a 0–1 curve to a trigger or positive half-axis. Each output axis must have a single source.
+- The newest reading per channel wins each tick. First observation seeds the digital state without sending a key. Click fires once on a rising engagement, optionally again at release. Legacy both-ends uses the top threshold and a separate bottom end, default 10%. Hold uses the normal engage/release thresholds. Analog maps a 0–1 curve to a trigger or positive half-axis. Combined mode lets two pedals share a stick axis with opposite signs. All other axes require a single source. Proportional key mode adjusts the fraction of a cycle held. Pad button mode uses the engage and release thresholds.
 - Click a board pin, choose an action and test it. Holding a layer button changes subsequent mappings until released. Release uses the original owner even after a layer change. Shared keys release only when the last owner lets go.
 - Long selects the short or alternate tap on release according to duration. Double delays the single tap until its window expires. Toggle persists until the next press or safety reset. Combo holds a chord such as ctrlleft+shiftleft+x. Macro JSON is a sequence of [key, hold ms, delay ms] rows, for example `[["q",50,150],["e",45,0]]`. Retriggering replaces the current sequence. Turbo repeats while held. Mouse supports left, right, middle and signed scroll detents.
+- Tap on release, held mouse buttons, latched controller buttons and alternating key taps support additional switch types. Precision reduces mapped steering while held. Raw movement taps ignore sensitivity.
 - Monitor mode lists intended keys and axes. Native keyboard and mouse use Windows SendInput, including physical scan codes and extended-key flags. Key labels use US physical positions. Some games reject simulated input. Respect game rules.
 
 ## Drivers
@@ -157,7 +189,7 @@ Profiles live at %APPDATA%\Wheel Studio\profiles.json. Save writes a temporary f
 
 The engine is a separate spawned process, with a 1 ms target, bounded telemetry and independent USB discovery. The GUI polls about every 16 ms. Diagnostics graphs maximum loop interval per telemetry period. Process time measures the engine tick and data age measures time since a valid report. These are host metrics. Hardware-to-game latency and 60 fps depend on scheduling, hardware and game behavior.
 
-Disconnect, one second without valid telemetry, focus changes, pause, panic, normal exit and handled errors clear owners, queued taps, macros and pad state. Parent and worker monitor each other. A shared key ledger lets the surviving process attempt key-up on worker failure. No user-space process can guarantee releases if Windows denies input, both processes are forcibly killed, a driver hangs or power is lost. Stop safely before changing mappings. The simulator never calls native output injection.
+Disconnect, one second without valid telemetry or a missing heartbeat on a previously seen USB channel, focus changes, pause, panic, normal exit and handled errors clear owners, queued taps, macros and pad state. Parent and worker monitor each other. A shared key ledger lets the surviving process attempt key-up on worker failure. No user-space process can guarantee releases if Windows denies input, both processes are forcibly killed, a driver hangs or power is lost. Stop safely before changing mappings. The simulator never calls native output injection.
 
 ## Build and project layout
 
@@ -169,11 +201,9 @@ Run `.\build.cmd` to install dependencies, run tests, freeze with WheelStudio.sp
 - tests/ covers deterministic streams, mock Windows output, USB handshake and the actual Windows worker. .github/workflows/windows.yml checks Windows packaging and both AVR targets when the project is placed at the repository root.
 - [firmware/WheelStudio/WheelStudio.ino](firmware/WheelStudio/WheelStudio.ino) is the Arduino sketch. Compile it for your board using Arduino IDE or Arduino CLI.
 
-### Verification of this source bundle
+### Verification
 
-The bundled AVR sketch compiled for Uno and classic Nano. All 29 Python tests passed on Windows. Run python tests/gui_check.py to repeat the real PySide6 interaction suite in a temporary profile. It clicks the dashboard, exercises the macro editor, changes all eight steering modes, records both calibrations, saves a profile, tests themes, switches backgrounds, checks the one-second dropout and walks through the guide. No native game input is sent.
-
-The Windows x64 application was built with Python 3.13, PySide6 6.11 and PyInstaller 6.22. The packaged smoke test starts the simulated engine and loads all pages. Physical USB operation, live game injection, desktop shortcut conflicts, driver compatibility, media codecs and the optional Inno installer still require target-system checks.
+Run `python -m unittest discover -v`, `python tests/gui_check.py` and `python main.py --smoke` from the virtual environment. The Qt suite uses a temporary profile and offscreen input. To review all nine pages, run `python tests/render.py 1380x900 960x600` and inspect `build/screens`. Windows CI builds a standalone executable and verifies simulator startup. Use the hardware checklist above for physical wiring, output drivers, focus behavior and game integration.
 
 ## Contributing
 

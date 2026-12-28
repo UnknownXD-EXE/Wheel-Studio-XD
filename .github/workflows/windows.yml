@@ -33,3 +33,4 @@ jobs:
           arduino-cli core install arduino:avr
           arduino-cli compile --fqbn arduino:avr:uno firmware/WheelStudio
           arduino-cli compile --fqbn arduino:avr:nano firmware/WheelStudio
+          arduino-cli compile --fqbn arduino:avr:uno --build-property compiler.cpp.extra_flags=-DWHEEL_EXPANDER=1 firmware/WheelStudio

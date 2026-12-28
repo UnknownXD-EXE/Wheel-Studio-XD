@@ -1,13 +1,17 @@
 .pragma library
 var modes={
-    stick:["Xbox steering","Move the virtual left stick. Raise the offset if small turns do nothing in your game."],
+    stick:["Stick steering","Move the virtual left stick. Raise the offset if small turns do nothing in your game."],
     mouse:["Mouse steering","Turn to move the mouse sideways. Center sends the opposite movement if unwind is on."],
     keys_hold:["Hold left or right","Hold A or D past the turn threshold. A lower release point stops the key from flickering."],
     keys_tap:["Tap per movement","Send a key tap every few encoder steps. Use return taps to steer back as you unwind."],
     keys_pwm:["Pulsed steering","Hold the steering key for part of each cycle. A larger turn means a longer hold."],
     zones:["Three steering zones","Use different keys and repeat speeds for light, medium and full turns."],
-    rate:["Steering speed","Turn farther to move the Xbox stick faster. The last position stays until you steer back or center."],
-    cursor:["Cursor position","Place the pointer across the main screen. Straight ahead puts it at the screen center."]
+    rate:["Steering speed","Turn farther to move the controller stick faster. The last position stays until you steer back or center."],
+    cursor:["Cursor position","Place the pointer across the main screen. Straight ahead puts it at the screen center."],
+    spring:["Spring return","Limit stick movement speed and tune how quickly steering returns to center."],
+    paddles:["Two switches","Hold either switch to steer. Release both to return. Clear their normal bindings for steering only."],
+    split:["Split triggers","Left turns drive LT and right turns drive RT. Keep both triggers free."],
+    monitor:["Monitor only","Read the wheel without sending steering. Pedal and button actions stay active."]
 }
 var actions={
     none:["Unassigned","Pick an action to make this switch do something."],
@@ -23,7 +27,12 @@ var actions={
     pad:["Gamepad button","Hold a virtual controller button while the switch is down."],
     turbo:["Repeat while held","Repeat the key at the selected rate while holding the switch."],
     layer:["Layer shift","Hold this button to use alternate bindings on the other switches. Assign it on the main layer."],
-    system:["Studio control","Run a Wheel Studio command, such as centering the wheel or switching profiles."]
+    system:["Studio control","Run a Wheel Studio command, such as centering the wheel or switching profiles."],
+    precision:["Precision steering","Hold to scale steering response by the percentage set in Steering. Movement taps use raw encoder steps."],
+    release:["Tap on release","Send a short press when the switch opens."],
+    mouse_hold:["Hold mouse button","Keep a mouse button down until the switch opens."],
+    pad_toggle:["Latch pad button","Press once to hold a controller button and again to release it."],
+    alternate:["Alternate keys","Send the first key, then the second on the next press. Pausing resets the order."]
 }
 var system={
     pause:["Pause or resume","Stop all output and clear held inputs. Use again to resume."],
@@ -45,7 +54,7 @@ var explanations={
     smoothing_ms:"Higher values soften quick changes but add delay. Zero gives a direct response.",
     curve:"1 is linear. Above 1 makes small movements gentler. Below 1 makes them stronger.",
     sensitivity:"Turn up for a stronger response from less wheel travel. Start at 1.",
-    offset:"The first Xbox stick value above zero. Try 8000 to clear the deadzone in many games.",
+    offset:"The first controller stick value above zero. Try 8000 to clear the deadzone in many games.",
     rate:"How many full center-to-lock moves the stick can make per second.",
     pixels_per_count:"Mouse travel in pixels per encoder step. Start at 30.",
     tau_ms:"How quickly queued mouse movement is sent. Start at 25 ms. Zero sends it immediately.",
@@ -61,6 +70,11 @@ var explanations={
     engage_pct:"Start the action when the lever reaches this percentage.",
     release_pct:"Release or re-arm after dropping to this percentage. Keep it below engagement.",
     low_end_pct:"Send a second tap only on reaching the bottom of travel.",
+    return_speed:"Return speed in center-to-lock distances per second.",
+    precision_pct:"Percentage of normal response when a Precision steering switch is held.",
+    deadzone:"Ignore this percentage at the released end of the calibrated range.",
+    saturation:"Reach full output here. Reduce if a pedal cannot reach its calibrated maximum.",
+    period_ms:"Pulse cycle length. Longer cycles are easier for some games to register.",
     speed:"Controls visual transitions and background movement. It does not change steering."
 }
 var tips={
@@ -86,7 +100,7 @@ var tips={
     "Choose local media":"Choose an image or silent video file from this PC.",
     "Accent color":"Choose a highlight color for the whole profile."
 }
-var titles=["Dashboard","Pins & buttons","Steering","Handbrake & pedals","Profiles","Appearance","Diagnostics","Settings","Setup guide"]
+var titles=["Dashboard","Pins & buttons","Steering","Pedals & levers","Profiles","Appearance","Diagnostics","Settings","Setup guide"]
 var descriptions=[
     "Try the wheel, pedals and switches. Preview mode keeps game input off.",
     "Pick a switch, assign its action, then hold Test to check it.",
@@ -98,7 +112,7 @@ var descriptions=[
     "Connect hardware, choose an output and assign shortcuts.",
     "Follow the steps in order. You can practice without a board."
 ]
-var labels={analog:"Analog axis",off:"Off",click:"Tap once",hold:"Hold",vjoy:"vJoy",xbox:"Xbox 360",SW:"Knob press",LT:"Left trigger",RT:"Right trigger",LX:"Left stick X",LY:"Left stick Y",RX:"Right stick X",RY:"Right stick Y",shiftleft:"Left Shift",shiftright:"Right Shift",ctrlleft:"Left Ctrl",ctrlright:"Right Ctrl",altleft:"Left Alt",altright:"Right Alt"}
+var labels={pwm:"Proportional key",combined:"Combined axis",pad:"Pad button",analog:"Analog axis",off:"Off",click:"Tap once",hold:"Hold",vjoy:"vJoy",xbox:"Xbox 360",SW:"Knob press",LT:"Left trigger",RT:"Right trigger",LX:"Left stick X",LY:"Left stick Y",RX:"Right stick X",RY:"Right stick Y",shiftleft:"Left Shift",shiftright:"Right Shift",ctrlleft:"Left Ctrl",ctrlright:"Right Ctrl",altleft:"Left Alt",altright:"Right Alt"}
 function name(v){
     if (!v) return "Unassigned"
     if(modes[v])return modes[v][0]

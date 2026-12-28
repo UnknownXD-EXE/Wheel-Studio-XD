@@ -17,6 +17,7 @@ profiles.json
 smoke.json
 .coverage
 .pytest_cache/
+.ruff_cache/
 .idea/
 .vscode/
 Thumbs.db

@@ -1,7 +1,7 @@
 [Setup]
 AppId={{E6199BBC-965D-4B23-9135-9161A7F8AAC2}
 AppName=Wheel Studio
-AppVersion=2.0.0
+AppVersion=2.1.0
 DefaultDirName={localappdata}\Programs\Wheel Studio
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
