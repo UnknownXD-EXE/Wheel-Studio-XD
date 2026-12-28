@@ -11,10 +11,13 @@ Compression=lzma2
 SolidCompression=yes
 UninstallDisplayIcon={app}\WheelStudio.exe
 WizardStyle=modern
+SetupIconFile=WheelStudio.ico
 
 [Files]
 Source: "dist\WheelStudio.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "README.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "docs\*"; DestDir: "{app}\docs"; Flags: ignoreversion recursesubdirs
 Source: "firmware\WheelStudio\WheelStudio.ino"; DestDir: "{app}\firmware\WheelStudio"; Flags: ignoreversion
 Source: "examples\*.json"; DestDir: "{app}\examples"; Flags: ignoreversion
 

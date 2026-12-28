@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="276" height="56" viewBox="0 0 276 56">
+  <title>Download portable EXE</title>
+  <rect x="1" y="1" width="274" height="54" rx="10" fill="#1b2029" stroke="#474e5b"/>
+  <g fill="none" stroke="#ff8357" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 16v15m-6-6 6 6 6-6M22 33v5h20v-5"/>
+  </g>
+  <text x="56" y="34" font-family="Segoe UI,Arial,DejaVu Sans,sans-serif" font-size="16" font-weight="bold" fill="#f4f6fb">Portable EXE</text>
+  <text x="244" y="33" text-anchor="middle" font-family="Consolas,monospace" font-size="13" fill="#c4cad5">x64</text>
+</svg>

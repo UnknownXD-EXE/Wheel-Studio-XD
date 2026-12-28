@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 164" width="1080" height="164">
+  <title>Wheel Studio · Sim racing controls for Windows</title>
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop stop-color="#101318"/><stop offset="1" stop-color="#1c2029"/>
+    </linearGradient>
+    <pattern id="ticks" patternUnits="userSpaceOnUse" width="16" height="20" patternTransform="skewX(-19)">
+      <path d="M1 0v10" stroke="#576070" stroke-width="2"/>
+    </pattern>
+    <clipPath id="box"><rect width="1080" height="164" rx="18"/></clipPath>
+  </defs>
+  <g clip-path="url(#box)">
+    <rect width="1080" height="164" fill="url(#bg)"/>
+    <path fill="url(#ticks)" d="M534 0h546v16H534z"/>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M535 103h72c32 0 37-50 56-50s31 78 52 78 24-51 49-51h38c28 0 27-51 52-51s40 114 65 114 38-73 72-73h102" stroke="#37404d" stroke-width="2"/>
+      <path d="M561 122h96c39 0 35-78 76-78 39 0 35 68 78 68 41 0 35-54 72-54 48 0 46 67 88 67s57-81 85-81h57" stroke="#ff703d" stroke-width="4"/>
+      <circle cx="812" cy="112" r="7" fill="#ff703d" stroke="#1c2029" stroke-width="3"/>
+    </g>
+    <g fill="#ff703d" transform="translate(37,48) skewX(-20)">
+      <path d="M24 0h20v62H24zM50 0h20v62H50zM76 0h20v62H76z"/>
+    </g>
+    <g font-family="Segoe UI,Arial,DejaVu Sans,sans-serif">
+      <text x="146" y="88" font-weight="bold" font-size="52" letter-spacing="-2" fill="#f4f6fa">Wheel Studio</text>
+      <text x="150" y="115" font-weight="bold" font-size="13" letter-spacing="2" fill="#b9c1cf">SIM RACING CONTROLS FOR WINDOWS</text>
+    </g>
+  </g>
+</svg>
